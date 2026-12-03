@@ -169,3 +169,48 @@ class IntentParseResponse(BaseModel):
     needs_clarification: bool
     clarification_question: str | None = None
     missing_params: list[str] = Field(default_factory=list)
+
+
+class IntentPlanAppState(BaseModel):
+    """Application state used to resolve plan prerequisites."""
+
+    route: str
+    filters: dict[str, Any] = Field(default_factory=dict)
+    selectedTransactionId: int | None = None
+    selectedProductIds: list[int] = Field(default_factory=list)
+    activeReportId: int | None = None
+    selectedTransactionStatus: str | None = None
+
+
+class IntentPlanRequest(BaseModel):
+    """Requested actions and state context for pre-execution planning."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    steps: list[IntentPlanStep]
+    currentAppState: IntentPlanAppState
+    userRole: str
+
+
+class PlannedWorkflowStep(BaseModel):
+    """Permission-checked action in a planned workflow."""
+
+    stepId: str
+    action: str
+    params: dict[str, Any]
+    status: Literal["allowed", "denied", "auto_added", "skipped_redundant"]
+    reason: str
+    requiredPermission: str | None
+    allowedRoles: list[str] | None = None
+
+
+class IntentPlanResponse(BaseModel):
+    """Resolved workflow and its executable prefix."""
+
+    workflow: list[PlannedWorkflowStep]
+    blocked: bool
+    partial_executable_prefix: list[str]
+    summary: str
+    needs_clarification: bool = False
+    missing_params: list[str] = Field(default_factory=list)
+    clarification_question: str | None = None

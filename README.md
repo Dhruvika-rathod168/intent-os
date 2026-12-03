@@ -29,7 +29,9 @@ Expected response: `{"status": "ok"}`.
 Intent plans are created with authenticated `POST /intent/parse`, providing an
 `utterance`, `currentAppState`, and `userRole`. Set `LLM_API_KEY` (and optionally
 `LLM_MODEL`) in `.env` to use Gemini; parsing falls back to local rules when the
-LLM is unavailable or returns an invalid plan.
+LLM is unavailable or returns an invalid plan. Authenticated `POST /intent/plan`
+accepts parsed steps and current app state, then resolves prerequisites,
+redundancies, and role permissions without executing actions.
 
 ### 3. Frontend (React + Vite + Tailwind)
 In a second terminal, install dependencies and start the Vite dev server:
