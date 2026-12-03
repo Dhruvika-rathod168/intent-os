@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { type UserRole } from "../api/client";
+import { appStore } from "../store/useAppStore";
 import { DEMO_ACCOUNTS, useAuthStore } from "../store/useAuthStore";
 
 export default function LoginPage() {
-  const navigate = useNavigate();
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const isLoading = useAuthStore((s) => s.isLoading);
@@ -24,14 +24,14 @@ export default function LoginPage() {
     event.preventDefault();
     const ok = await login(email, password);
     if (ok) {
-      navigate("/", { replace: true });
+      appStore.getState().navigate("/");
     }
   };
 
   const handleDemoSignIn = async (role: UserRole) => {
     const ok = await switchDemoUser(role);
     if (ok) {
-      navigate("/", { replace: true });
+      appStore.getState().navigate("/");
     }
   };
 
@@ -63,6 +63,7 @@ export default function LoginPage() {
             </label>
             <input
               id="email"
+              data-testid="login-email"
               type="email"
               required
               value={email}
@@ -81,6 +82,7 @@ export default function LoginPage() {
             </label>
             <input
               id="password"
+              data-testid="login-password"
               type="password"
               required
               value={password}
@@ -95,6 +97,7 @@ export default function LoginPage() {
 
           <button
             type="submit"
+            data-testid="login-submit"
             disabled={isLoading}
             className="w-full rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 transition-colors disabled:opacity-50 cursor-pointer"
           >
@@ -111,6 +114,7 @@ export default function LoginPage() {
               <button
                 key={role}
                 type="button"
+                data-testid={`demo-login-${role}`}
                 disabled={isLoading}
                 onClick={() => handleDemoSignIn(role)}
                 className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-medium text-slate-200 capitalize hover:border-sky-500/60 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"

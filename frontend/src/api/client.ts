@@ -2,6 +2,7 @@ export const API_URL: string =
   import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 export type UserRole = "viewer" | "analyst" | "admin";
+export type TransactionStatus = "success" | "failed" | "pending" | "refunded";
 
 export interface AuthUser {
   id: number;
@@ -21,19 +22,127 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface TransactionItem {
+  id: number;
+  customer: string;
+  merchant: string;
+  amount: number;
+  currency: string;
+  status: TransactionStatus;
+  failure_code: string | null;
+  created_at: string;
+  product_id: number;
+}
+
+export interface TransactionEventItem {
+  id: number;
+  transaction_id: number;
+  type: string;
+  message: string;
+  timestamp: string;
+}
+
+export interface RootCauseResult {
+  cause: string;
+  evidence: string[];
+  suggested_resolution: string;
+}
+
+export interface TransactionFilters {
+  status: string;
+  date_from: string;
+  date_to: string;
+  min_amount: string;
+  max_amount: string;
+  merchant: string;
+  search: string;
+  limit: number;
+}
+
+export interface ProductItem {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  rating: number;
+  stock: number;
+  features: string[] | Record<string, unknown>;
+}
+
+export interface ProductCompareResult {
+  products: ProductItem[];
+  lowest_price_id: number;
+  highest_rated_id: number;
+  price_range: { min: number; max: number };
+}
+
+export interface ReportItem {
+  id: number;
+  name: string;
+  period: string;
+  created_by: number;
+  created_at: string;
+  data: Record<string, unknown>;
+}
+
+export interface GenerateReportParams {
+  period: string;
+  type: string;
+}
+
 export class ApiClientError extends Error {
   status: number;
   code: string;
+  requiredPermission?: string;
+  allowedRoles?: string[];
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    requiredPermission?: string,
+    allowedRoles?: string[]
+  ) {
     super(message);
     this.status = status;
     this.code = code;
+    this.requiredPermission = requiredPermission;
+    this.allowedRoles = allowedRoles;
   }
 }
 
 interface RequestOptions extends RequestInit {
   token?: string | null;
+}
+
+async function parseErrorResponse(response: Response): Promise<ApiClientError> {
+  let code = "REQUEST_FAILED";
+  let message = `Request failed with status ${response.status}`;
+  let requiredPermission: string | undefined;
+  let allowedRoles: string[] | undefined;
+
+  try {
+    const payload = (await response.json()) as {
+      code?: string;
+      message?: string;
+      required_permission?: string;
+      allowed_roles?: string[];
+    };
+    if (payload.code) code = payload.code;
+    if (payload.message) message = payload.message;
+    if (payload.required_permission) requiredPermission = payload.required_permission;
+    if (Array.isArray(payload.allowed_roles)) allowedRoles = payload.allowed_roles;
+  } catch {
+    // Ignore non-JSON error responses and fall back to status text.
+  }
+
+  return new ApiClientError(
+    response.status,
+    code,
+    message,
+    requiredPermission,
+    allowedRoles
+  );
 }
 
 export async function apiRequest<T>(
@@ -55,19 +164,7 @@ export async function apiRequest<T>(
   });
 
   if (!response.ok) {
-    let code = "REQUEST_FAILED";
-    let message = `Request failed with status ${response.status}`;
-    try {
-      const payload = (await response.json()) as {
-        code?: string;
-        message?: string;
-      };
-      if (payload.code) code = payload.code;
-      if (payload.message) message = payload.message;
-    } catch {
-      // Ignore non-JSON error responses and fall back to status text.
-    }
-    throw new ApiClientError(response.status, code, message);
+    throw await parseErrorResponse(response);
   }
 
   return (await response.json()) as T;
@@ -89,4 +186,107 @@ export function fetchMeRequest(token: string): Promise<AuthUser> {
 
 export function fetchHealth(): Promise<HealthStatus> {
   return apiRequest<HealthStatus>("/health");
+}
+
+export function fetchTransactionsRequest(
+  token: string,
+  filters: Partial<TransactionFilters> = {}
+): Promise<TransactionItem[]> {
+  const params = new URLSearchParams();
+  if (filters.status) params.set("status", filters.status);
+  if (filters.date_from) params.set("date_from", filters.date_from);
+  if (filters.date_to) params.set("date_to", filters.date_to);
+  if (filters.min_amount) params.set("min_amount", filters.min_amount);
+  if (filters.max_amount) params.set("max_amount", filters.max_amount);
+  if (filters.merchant) params.set("merchant", filters.merchant);
+  if (filters.search) params.set("search", filters.search);
+  if (filters.limit) params.set("limit", String(filters.limit));
+
+  const query = params.toString();
+  return apiRequest<TransactionItem[]>(
+    query ? `/transactions?${query}` : "/transactions",
+    { token }
+  );
+}
+
+export function fetchTransactionRequest(
+  token: string,
+  id: number
+): Promise<TransactionItem> {
+  return apiRequest<TransactionItem>(`/transactions/${id}`, { token });
+}
+
+export function fetchTransactionEventsRequest(
+  token: string,
+  id: number
+): Promise<TransactionEventItem[]> {
+  return apiRequest<TransactionEventItem[]>(`/transactions/${id}/events`, {
+    token,
+  });
+}
+
+export function fetchTransactionRootCauseRequest(
+  token: string,
+  id: number
+): Promise<RootCauseResult> {
+  return apiRequest<RootCauseResult>(`/transactions/${id}/root-cause`, {
+    token,
+  });
+}
+
+export function refundTransactionRequest(
+  token: string,
+  id: number
+): Promise<TransactionItem> {
+  return apiRequest<TransactionItem>(`/transactions/${id}/refund`, {
+    method: "POST",
+    token,
+  });
+}
+
+export function fetchProductsRequest(token: string): Promise<ProductItem[]> {
+  return apiRequest<ProductItem[]>("/products", { token });
+}
+
+export function compareProductsRequest(
+  token: string,
+  ids: number[]
+): Promise<ProductCompareResult> {
+  return apiRequest<ProductCompareResult>("/products/compare", {
+    method: "POST",
+    body: JSON.stringify({ ids }),
+    token,
+  });
+}
+
+export function fetchReportsRequest(token: string): Promise<ReportItem[]> {
+  return apiRequest<ReportItem[]>("/reports", { token });
+}
+
+export function generateReportRequest(
+  token: string,
+  params: GenerateReportParams
+): Promise<ReportItem> {
+  return apiRequest<ReportItem>("/reports/generate", {
+    method: "POST",
+    body: JSON.stringify(params),
+    token,
+  });
+}
+
+export async function exportReportCsvRequest(
+  token: string,
+  id: number
+): Promise<{ blob: Blob; filename: string }> {
+  const response = await fetch(`${API_URL}/reports/${id}/export`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match?.[1] ?? `report-${id}.csv`;
+  const blob = await response.blob();
+  return { blob, filename };
 }

@@ -1,9 +1,31 @@
 import { useEffect } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { ProtectedRoute } from "./components";
-import HomePage from "./pages/HomePage";
+import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
+import ProductsPage from "./pages/ProductsPage";
+import ReportsPage from "./pages/ReportsPage";
+import TransactionsPage from "./pages/TransactionsPage";
+import { useAppStore } from "./store/useAppStore";
 import { useAuthStore } from "./store/useAuthStore";
+
+function RouterSync() {
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const setRouterNavigate = useAppStore((s) => s.setRouterNavigate);
+  const syncRoute = useAppStore((s) => s.syncRoute);
+
+  useEffect(() => {
+    setRouterNavigate((path) => routerNavigate(path));
+    return () => setRouterNavigate(null);
+  }, [routerNavigate, setRouterNavigate]);
+
+  useEffect(() => {
+    syncRoute(location.pathname);
+  }, [location.pathname, syncRoute]);
+
+  return null;
+}
 
 export default function App() {
   const hydrate = useAuthStore((s) => s.hydrate);
@@ -13,17 +35,44 @@ export default function App() {
   }, [hydrate]);
 
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <HomePage />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <RouterSync />
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/transactions"
+          element={
+            <ProtectedRoute>
+              <TransactionsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/products"
+          element={
+            <ProtectedRoute>
+              <ProductsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/reports"
+          element={
+            <ProtectedRoute>
+              <ReportsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }

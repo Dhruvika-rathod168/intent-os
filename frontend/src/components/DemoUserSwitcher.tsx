@@ -19,6 +19,7 @@ export default function DemoUserSwitcher() {
     <label className="flex items-center gap-2 text-xs text-slate-300">
       <span className="text-slate-400">Switch demo user:</span>
       <select
+        data-testid="demo-user-switcher"
         aria-label="Switch demo user"
         value={user.role}
         disabled={isLoading}
