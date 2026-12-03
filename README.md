@@ -26,6 +26,11 @@ Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 Expected response: `{"status": "ok"}`.
 
+Intent plans are created with authenticated `POST /intent/parse`, providing an
+`utterance`, `currentAppState`, and `userRole`. Set `LLM_API_KEY` (and optionally
+`LLM_MODEL`) in `.env` to use Gemini; parsing falls back to local rules when the
+LLM is unavailable or returns an invalid plan.
+
 ### 3. Frontend (React + Vite + Tailwind)
 In a second terminal, install dependencies and start the Vite dev server:
 ```powershell

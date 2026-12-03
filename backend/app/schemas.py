@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class HealthResponse(BaseModel):
@@ -125,3 +125,47 @@ class ReportOut(BaseModel):
     created_by: int
     created_at: datetime
     data: dict[str, Any]
+
+
+class IntentAppState(BaseModel):
+    """Current frontend state supplied for intent planning."""
+
+    route: str
+    filters: dict[str, Any] = Field(default_factory=dict)
+    selectedTransactionId: int | None = None
+    selectedProductIds: list[int] = Field(default_factory=list)
+    activeReportId: int | None = None
+
+
+class IntentParseRequest(BaseModel):
+    """Natural-language goal and the app context used to resolve it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    utterance: str = Field(min_length=1)
+    currentAppState: IntentAppState
+    userRole: str
+
+
+class IntentPlanStep(BaseModel):
+    """One registered action and its parameters in the proposed workflow."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action: str
+    params: dict[str, Any]
+    reason: str
+
+
+class IntentParseResponse(BaseModel):
+    """Validated intent plan returned by POST /intent/parse."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    intent: str
+    confidence: float = Field(ge=0, le=1)
+    source: Literal["llm", "fallback"]
+    steps: list[IntentPlanStep]
+    needs_clarification: bool
+    clarification_question: str | None = None
+    missing_params: list[str] = Field(default_factory=list)

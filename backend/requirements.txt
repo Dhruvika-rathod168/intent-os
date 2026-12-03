@@ -4,3 +4,5 @@ sqlalchemy
 python-dotenv
 PyJWT
 bcrypt
+google-genai
+jsonschema
