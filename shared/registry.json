@@ -1,0 +1,274 @@
+[
+  {
+    "id": "navigate_to",
+    "description": "Navigate to an application page (Dashboard, Transactions, Products, or Reports).",
+    "params": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "enum": ["/", "/transactions", "/products", "/reports"],
+          "description": "Target route path."
+        }
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    },
+    "requiredPermission": null,
+    "preconditions": [],
+    "estimatedCost": 1
+  },
+  {
+    "id": "filter_transactions",
+    "description": "Apply filters to the transactions table (status, date range, min/max amount, merchant, search, limit).",
+    "params": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["", "success", "failed", "pending", "refunded"]
+        },
+        "date_from": { "type": "string" },
+        "date_to": { "type": "string" },
+        "min_amount": { "type": "number", "minimum": 0 },
+        "max_amount": { "type": "number", "minimum": 0 },
+        "merchant": { "type": "string" },
+        "search": { "type": "string" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 200 }
+      },
+      "additionalProperties": false
+    },
+    "requiredPermission": "view_transactions",
+    "preconditions": [
+      {
+        "requires": "currentRoute",
+        "equals": "/transactions",
+        "providedBy": ["navigate_to"]
+      }
+    ],
+    "estimatedCost": 2
+  },
+  {
+    "id": "find_failed_transactions",
+    "description": "Filter transactions to failed payments with optional date range, merchant, or search text.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "date_from": { "type": "string" },
+        "date_to": { "type": "string" },
+        "merchant": { "type": "string" },
+        "search": { "type": "string" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 200 }
+      },
+      "additionalProperties": false
+    },
+    "requiredPermission": "filter_advanced",
+    "preconditions": [
+      {
+        "requires": "currentRoute",
+        "equals": "/transactions",
+        "providedBy": ["navigate_to"]
+      }
+    ],
+    "estimatedCost": 2
+  },
+  {
+    "id": "open_transaction",
+    "description": "Open a specific transaction in the detail drawer by its ID.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "requiredPermission": "view_transactions",
+    "preconditions": [
+      {
+        "requires": "currentRoute",
+        "equals": "/transactions",
+        "providedBy": ["navigate_to"]
+      }
+    ],
+    "estimatedCost": 2
+  },
+  {
+    "id": "get_root_cause",
+    "description": "Analyze lifecycle events for the selected transaction and show root cause and suggested resolution.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "requiredPermission": "view_failure_details",
+    "preconditions": [
+      {
+        "requires": "selectedTransactionId",
+        "providedBy": ["open_transaction"]
+      }
+    ],
+    "estimatedCost": 2
+  },
+  {
+    "id": "find_related_events",
+    "description": "Load chronological lifecycle events for the selected transaction.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "requiredPermission": "view_failure_details",
+    "preconditions": [
+      {
+        "requires": "selectedTransactionId",
+        "providedBy": ["open_transaction"]
+      }
+    ],
+    "estimatedCost": 2
+  },
+  {
+    "id": "select_products",
+    "description": "Select 1 to 4 products by explicit IDs or by criteria such as top N by rating.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "topN": { "type": "integer", "minimum": 2, "maximum": 4 },
+        "sortBy": {
+          "type": "string",
+          "enum": ["rating", "price_asc", "price_desc"]
+        },
+        "category": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "requiredPermission": "view_products",
+    "preconditions": [
+      {
+        "requires": "currentRoute",
+        "equals": "/products",
+        "providedBy": ["navigate_to"]
+      }
+    ],
+    "estimatedCost": 1
+  },
+  {
+    "id": "compare_products",
+    "description": "Open the side-by-side comparison table for 2 to 4 selected products.",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "requiredPermission": "compare_products",
+    "preconditions": [
+      {
+        "requires": "selectedProductIds",
+        "minCount": 2,
+        "maxCount": 4,
+        "providedBy": ["select_products"]
+      }
+    ],
+    "estimatedCost": 2
+  },
+  {
+    "id": "generate_report",
+    "description": "Generate and save an analytics report for a time period and report type.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "period": {
+          "type": "string",
+          "enum": ["last_7_days", "last_30_days", "last_60_days"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["summary", "failures", "merchants"]
+        }
+      },
+      "required": ["period", "type"],
+      "additionalProperties": false
+    },
+    "requiredPermission": "create_report",
+    "preconditions": [
+      {
+        "requires": "currentRoute",
+        "equals": "/reports",
+        "providedBy": ["navigate_to"]
+      }
+    ],
+    "estimatedCost": 3
+  },
+  {
+    "id": "export_report",
+    "description": "Export the active or specified report as a CSV download.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "requiredPermission": "export_report",
+    "preconditions": [
+      {
+        "requires": "activeReportId",
+        "providedBy": ["generate_report"]
+      }
+    ],
+    "estimatedCost": 2
+  },
+  {
+    "id": "refund_transaction",
+    "description": "Issue a full refund for the selected transaction (only allowed when status is success).",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "requiredPermission": "refund_transaction",
+    "preconditions": [
+      {
+        "requires": "selectedTransactionId",
+        "providedBy": ["open_transaction"]
+      },
+      {
+        "requires": "selectedTransaction.status",
+        "equals": "success"
+      }
+    ],
+    "estimatedCost": 5
+  },
+  {
+    "id": "ask_clarification",
+    "description": "Pause execution and ask the user a clarifying question with selectable options.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "minLength": 1 },
+        "options": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
+        }
+      },
+      "required": ["question", "options"],
+      "additionalProperties": false
+    },
+    "requiredPermission": null,
+    "preconditions": [],
+    "estimatedCost": 0
+  }
+]

@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from app.auth import ApiError
 from app.db import init_db
 from app.routers.auth import router as auth_router
+from app.routers.intent import router as intent_router
 from app.routers.products import router as products_router
 from app.routers.reports import router as reports_router
 from app.routers.transactions import router as transactions_router
@@ -63,6 +64,7 @@ def validation_error_handler(_request: Request, exc: RequestValidationError) -> 
 
 
 app.include_router(auth_router)
+app.include_router(intent_router)
 app.include_router(transactions_router)
 app.include_router(products_router)
 app.include_router(reports_router)

@@ -325,3 +325,34 @@ def test_reports_list_generate_and_export(
     )
     assert bad_gen.status_code == 422
     assert bad_gen.json()["code"] == "VALIDATION_ERROR"
+
+
+def test_intent_registry_endpoint(client: TestClient) -> None:
+    resp = client.get("/intent/registry")
+    assert resp.status_code == 200
+    items = resp.json()
+    assert len(items) == 12
+    ids = {item["id"] for item in items}
+    assert ids == {
+        "navigate_to",
+        "filter_transactions",
+        "find_failed_transactions",
+        "open_transaction",
+        "get_root_cause",
+        "find_related_events",
+        "select_products",
+        "compare_products",
+        "generate_report",
+        "export_report",
+        "refund_transaction",
+        "ask_clarification",
+    }
+    for item in items:
+        assert set(item.keys()) == {
+            "id",
+            "description",
+            "params",
+            "requiredPermission",
+            "preconditions",
+            "estimatedCost",
+        }

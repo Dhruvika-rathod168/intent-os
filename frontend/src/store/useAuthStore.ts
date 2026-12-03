@@ -31,7 +31,17 @@ export const DEMO_ACCOUNTS: Record<
   },
 };
 
+function loadStoredToken(): string | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function loadStoredUser(): AuthUser | null {
+  if (typeof localStorage === "undefined") return null;
   try {
     const raw = localStorage.getItem(USER_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as AuthUser) : null;
@@ -41,11 +51,13 @@ function loadStoredUser(): AuthUser | null {
 }
 
 function saveSession(token: string, user: AuthUser): void {
+  if (typeof localStorage === "undefined") return;
   localStorage.setItem(TOKEN_STORAGE_KEY, token);
   localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
 }
 
 function clearSession(): void {
+  if (typeof localStorage === "undefined") return;
   localStorage.removeItem(TOKEN_STORAGE_KEY);
   localStorage.removeItem(USER_STORAGE_KEY);
 }
@@ -65,9 +77,9 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
-  token: localStorage.getItem(TOKEN_STORAGE_KEY),
+  token: loadStoredToken(),
   user: loadStoredUser(),
-  isHydrating: Boolean(localStorage.getItem(TOKEN_STORAGE_KEY)),
+  isHydrating: Boolean(loadStoredToken()),
   isLoading: false,
   error: null,
 

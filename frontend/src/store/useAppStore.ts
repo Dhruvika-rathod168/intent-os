@@ -115,6 +115,9 @@ export interface AppState {
   reportActionError: string | null;
   reportActionSuccess: string | null;
 
+  // Intent clarification
+  clarification: { question: string; options: string[] } | null;
+
   // Navigation sync
   setRouterNavigate: (fn: ((path: string) => void) | null) => void;
   syncRoute: (path: string) => void;
@@ -123,8 +126,8 @@ export interface AppState {
   // Actions
   loadDashboard: () => Promise<void>;
   loadTransactions: () => Promise<void>;
-  setFilters: (partial: Partial<TransactionFilters>) => void;
-  resetFilters: () => void;
+  setFilters: (partial: Partial<TransactionFilters>) => Promise<void>;
+  resetFilters: () => Promise<void>;
   openTransaction: (id: number) => Promise<void>;
   closeDrawer: () => void;
   refundTransaction: (id: number) => Promise<void>;
@@ -138,6 +141,8 @@ export interface AppState {
   setReportDraft: (partial: Partial<GenerateReportParams>) => void;
   generateReport: (params?: GenerateReportParams) => Promise<void>;
   exportReport: (id: number) => Promise<void>;
+  setClarification: (clarification: { question: string; options: string[] } | null) => void;
+  clearClarification: () => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -180,6 +185,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   reportActionLoading: false,
   reportActionError: null,
   reportActionSuccess: null,
+
+  clarification: null,
 
   setRouterNavigate: (fn) => {
     routerNavigateFn = fn;
@@ -230,16 +237,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  setFilters: (partial) => {
+  setFilters: async (partial) => {
     set((state) => ({
       filters: { ...state.filters, ...partial },
     }));
-    void get().loadTransactions();
+    await get().loadTransactions();
   },
 
-  resetFilters: () => {
+  resetFilters: async () => {
     set({ filters: { ...DEFAULT_TRANSACTION_FILTERS } });
-    void get().loadTransactions();
+    await get().loadTransactions();
   },
 
   openTransaction: async (id) => {
@@ -506,6 +513,14 @@ export const useAppStore = create<AppState>((set, get) => ({
         reportActionError: handleApiFailure(err, get().navigate),
       });
     }
+  },
+
+  setClarification: (clarification) => {
+    set({ clarification });
+  },
+
+  clearClarification: () => {
+    set({ clarification: null });
   },
 }));
 
