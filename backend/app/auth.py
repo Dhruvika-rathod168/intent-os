@@ -41,22 +41,36 @@ PERMISSIONS: dict[str, frozenset[str]] = {
     "admin": ADMIN_PERMISSIONS,
 }
 
+ROLE_ORDER: tuple[str, ...] = ("viewer", "analyst", "admin")
+
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
 class ApiError(Exception):
-    """Structured API error rendered as {code, message} JSON."""
+    """Structured API error rendered as machine-readable JSON."""
 
-    def __init__(self, status_code: int, code: str, message: str) -> None:
+    def __init__(
+        self,
+        status_code: int,
+        code: str,
+        message: str,
+        extra: dict[str, Any] | None = None,
+    ) -> None:
         self.status_code = status_code
         self.code = code
         self.message = message
+        self.extra = extra or {}
         super().__init__(message)
 
 
 def get_permissions_for_role(role: str) -> list[str]:
     """Return sorted permission names granted to the given role."""
     return sorted(PERMISSIONS.get(role, frozenset()))
+
+
+def get_allowed_roles(permission: str) -> list[str]:
+    """Return ordered role names that grant the given permission."""
+    return [role for role in ROLE_ORDER if permission in PERMISSIONS.get(role, frozenset())]
 
 
 def hash_password(password: str) -> str:
@@ -114,6 +128,22 @@ def get_current_user(
     return user
 
 
+def enforce_permission(user: User, permission: str) -> None:
+    """Raise 403 PERMISSION_DENIED with role metadata if user lacks permission."""
+    role_permissions = PERMISSIONS.get(user.role, frozenset())
+    if permission not in role_permissions:
+        allowed_roles = get_allowed_roles(permission)
+        raise ApiError(
+            403,
+            "PERMISSION_DENIED",
+            f"Role '{user.role}' lacks required permission '{permission}'.",
+            extra={
+                "required_permission": permission,
+                "allowed_roles": allowed_roles,
+            },
+        )
+
+
 def require_role(*allowed_roles: str) -> Callable[..., User]:
     """Dependency requiring the authenticated user to hold one of allowed_roles."""
 
@@ -121,8 +151,9 @@ def require_role(*allowed_roles: str) -> Callable[..., User]:
         if current_user.role not in allowed_roles:
             raise ApiError(
                 403,
-                "FORBIDDEN",
+                "PERMISSION_DENIED",
                 f"Role '{current_user.role}' is not authorized for this resource.",
+                extra={"allowed_roles": list(allowed_roles)},
             )
         return current_user
 
@@ -133,13 +164,7 @@ def require_permission(permission: str) -> Callable[..., User]:
     """Dependency requiring the authenticated user's role to include permission."""
 
     def _check_permission(current_user: User = Depends(get_current_user)) -> User:
-        role_permissions = PERMISSIONS.get(current_user.role, frozenset())
-        if permission not in role_permissions:
-            raise ApiError(
-                403,
-                "FORBIDDEN",
-                f"Role '{current_user.role}' lacks required permission '{permission}'.",
-            )
+        enforce_permission(current_user, permission)
         return current_user
 
     return _check_permission

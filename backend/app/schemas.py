@@ -1,4 +1,7 @@
-from pydantic import BaseModel
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict
 
 
 class HealthResponse(BaseModel):
@@ -37,3 +40,88 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+
+
+class TransactionOut(BaseModel):
+    """Serialized payment transaction record."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    customer: str
+    merchant: str
+    amount: float
+    currency: str
+    status: str
+    failure_code: str | None
+    created_at: datetime
+    product_id: int
+
+
+class TransactionEventOut(BaseModel):
+    """Serialized transaction lifecycle event."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    transaction_id: int
+    type: str
+    message: str
+    timestamp: datetime
+
+
+class RootCauseOut(BaseModel):
+    """Failure root-cause analysis derived from transaction events."""
+
+    cause: str
+    evidence: list[str]
+    suggested_resolution: str
+
+
+class ProductOut(BaseModel):
+    """Serialized product catalog item."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    category: str
+    price: float
+    rating: float
+    stock: int
+    features: list[str] | dict[str, Any]
+
+
+class ProductCompareRequest(BaseModel):
+    """Product IDs to compare side by side."""
+
+    ids: list[int]
+
+
+class ProductCompareOut(BaseModel):
+    """Comparison result for 2 to 4 products."""
+
+    products: list[ProductOut]
+    lowest_price_id: int
+    highest_rated_id: int
+    price_range: dict[str, float]
+
+
+class ReportGenerateRequest(BaseModel):
+    """Parameters to generate and persist an analytics report."""
+
+    period: str
+    type: str
+
+
+class ReportOut(BaseModel):
+    """Serialized analytics report."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    period: str
+    created_by: int
+    created_at: datetime
+    data: dict[str, Any]

@@ -5,12 +5,16 @@ from typing import AsyncIterator
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.auth import ApiError
 from app.db import init_db
 from app.routers.auth import router as auth_router
+from app.routers.products import router as products_router
+from app.routers.reports import router as reports_router
+from app.routers.transactions import router as transactions_router
 from app.schemas import HealthResponse
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
@@ -40,14 +44,28 @@ app.add_middleware(
 
 @app.exception_handler(ApiError)
 def api_error_handler(_request: Request, exc: ApiError) -> JSONResponse:
-    """Return consistent {code, message} JSON bodies for auth and permission errors."""
+    """Return consistent machine-readable JSON bodies for API errors."""
+    content = {"code": exc.code, "message": exc.message, **exc.extra}
+    return JSONResponse(status_code=exc.status_code, content=content)
+
+
+@app.exception_handler(RequestValidationError)
+def validation_error_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Return consistent 422 VALIDATION_ERROR bodies for request validation failures."""
+    first_err = exc.errors()[0] if exc.errors() else {}
+    loc = ".".join(str(part) for part in first_err.get("loc", []))
+    msg = first_err.get("msg", "Invalid request parameters.")
+    message = f"{loc}: {msg}" if loc else msg
     return JSONResponse(
-        status_code=exc.status_code,
-        content={"code": exc.code, "message": exc.message},
+        status_code=422,
+        content={"code": "VALIDATION_ERROR", "message": message},
     )
 
 
 app.include_router(auth_router)
+app.include_router(transactions_router)
+app.include_router(products_router)
+app.include_router(reports_router)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["system"])

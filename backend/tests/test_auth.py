@@ -128,25 +128,29 @@ def test_require_permission_enforces_roles(client: TestClient) -> None:
         for role in ("viewer", "analyst", "admin")
     }
 
-    # Viewer calling analyst-only route -> 403 {code, message}
+    # Viewer calling analyst-only route -> 403 {code, message, required_permission, allowed_roles}
     resp = client.get(
         "/_test/analyst-only",
         headers={"Authorization": f"Bearer {tokens['viewer']}"},
     )
     assert resp.status_code == 403
     body = resp.json()
-    assert set(body.keys()) == {"code", "message"}
-    assert body["code"] == "FORBIDDEN"
+    assert set(body.keys()) == {"code", "message", "required_permission", "allowed_roles"}
+    assert body["code"] == "PERMISSION_DENIED"
+    assert body["required_permission"] == "view_failure_details"
+    assert body["allowed_roles"] == ["analyst", "admin"]
 
-    # Viewer calling admin-only route -> 403 {code, message}
+    # Viewer calling admin-only route -> 403 {code, message, required_permission, allowed_roles}
     resp = client.get(
         "/_test/admin-only",
         headers={"Authorization": f"Bearer {tokens['viewer']}"},
     )
     assert resp.status_code == 403
     body = resp.json()
-    assert set(body.keys()) == {"code", "message"}
-    assert body["code"] == "FORBIDDEN"
+    assert set(body.keys()) == {"code", "message", "required_permission", "allowed_roles"}
+    assert body["code"] == "PERMISSION_DENIED"
+    assert body["required_permission"] == "refund_transaction"
+    assert body["allowed_roles"] == ["admin"]
 
     # Analyst allowed on analyst route, forbidden on admin route
     resp = client.get(
