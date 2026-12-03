@@ -1,0 +1,17 @@
+# WebIntentOS E2E Manual Checklist
+
+Use seeded demo accounts (password `demo123`) and verify both the visible UI and the resulting application state.
+
+1. **Investigate a failed payment (Analyst):** Open Transactions, filter to failed payments, select a failed transaction, then submit “Find why this payment failed.” Confirm the failed filter remains applied, the transaction drawer is open with root cause evidence, and the workflow's audit link opens matching history rows.
+2. **Denied export (Viewer):** As Admin, open Reports so a report is selected, then switch the demo user to Viewer and submit “Export last month's report.” Confirm the plan identifies `export_report`, states that `admin` is required, downloads no CSV, and records the denied step in Action History.
+3. **Prepare and export (Admin):** Submit “Prepare a report using last month's data.” Run the plan and confirm a report is generated, a CSV download starts, and the outcome is successful.
+4. **Clarify product comparison:** Submit “Compare these three products” with none selected. Answer the clarification with a comparison request, then confirm the workflow selects products and opens the comparison table.
+5. **API failure and recovery:** Temporarily make the failed-transactions request return an error (for example, block/fail it in browser DevTools), then submit “Show failed transactions.” Confirm retry and re-planning decisions appear, the workflow recovers or aborts cleanly, the page has no unexplained drawer/filter state, and Action History records the failure and recovery decision.
+6. **Fallback parser:** Run the failed-payment investigation with `LLM_MODE=fallback`. Confirm the plan badge says “Fallback” and the same route, filter, drawer, and evidence state is reached.
+7. **Permission switching:** With a report selected, switch the demo user from Viewer to Admin and submit the same export request; confirm the CSV downloads and the outcome succeeds.
+8. **Cancel mid-run:** Start a multi-step product comparison and cancel while a step is running. Confirm the outcome is cancelled, remaining steps are skipped, and Action History records cancellation/skips.
+9. **Empty result:** Ask for failed transactions in a future date range. Confirm the empty result offers to widen the range without displaying an error; provide a wider range and verify the resulting workflow.
+10. **Keyboard only:** Without using the mouse, sign in, open the intent bar with Ctrl+K, submit an intent with Enter, tab to Run and execute it, then close the bar with Escape. Confirm the requested UI state changed.
+11. **Demo Mode controls:** Open the bottom-left panel and switch between Viewer, Analyst, and Admin. Confirm the visible role and available permissions update; toggle API failure, verification failure, Auto-run, and fallback parsing; set the step delay to both 0ms and 1500ms.
+12. **Reset demo data:** As Admin with `DEMO_MODE=true`, reset demo data and confirm seeded transactions, products, and reports reload. As Viewer or Analyst, confirm reset is unavailable in the UI and `POST /demo/reset` returns 403. With `DEMO_MODE=false`, confirm an Admin receives 404 and the database is unchanged.
+13. **Page states and keyboard focus:** Check loading, empty, and error messages on Dashboard, Transactions, Products, Reports, Action History, and the intent bar. Navigate the controls with Tab and confirm a visible focus indicator; resize to a 1024px-wide viewport and check that navigation, filters, tables, and the Demo Mode panel remain usable.

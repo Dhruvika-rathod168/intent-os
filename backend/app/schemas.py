@@ -145,6 +145,7 @@ class IntentParseRequest(BaseModel):
     utterance: str = Field(min_length=1)
     currentAppState: IntentAppState
     userRole: str
+    force_fallback: bool = False
 
 
 class IntentPlanStep(BaseModel):

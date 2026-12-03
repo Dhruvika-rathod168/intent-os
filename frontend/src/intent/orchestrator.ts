@@ -341,6 +341,7 @@ export async function submitIntent(utterance: string): Promise<void> {
       utterance: trimmed,
       currentAppState: currentAppState(),
       userRole: credentials.role,
+      force_fallback: store.forceFallbackParser,
     });
     appStore.getState().setParsedPlan(parsed);
     if (parsed.needs_clarification) {
@@ -483,7 +484,12 @@ export async function executeWorkflow(safeOnly = false): Promise<void> {
       eventEmitter: emitter,
       signal: controller.signal,
       onFailure: recovery,
-      stepDelayMs: import.meta.env.MODE === "test" ? 0 : 500,
+      stepDelayMs:
+        import.meta.env.MODE === "test"
+          ? 0
+          : appStore.getState().demoStepDelayMs,
+      forceApiFailure: appStore.getState().demoForceApiFailure,
+      forceVerifyFailure: appStore.getState().demoForceVerifyFailure,
     });
     await audit.flush();
     if (!useAuthStore.getState().token) return;

@@ -9,6 +9,7 @@ import {
   type TransactionEventItem,
   type TransactionFilters,
   type TransactionItem,
+  type UserRole,
   compareProductsRequest,
   exportReportCsvRequest,
   fetchProductsRequest,
@@ -19,6 +20,7 @@ import {
   fetchTransactionsRequest,
   generateReportRequest,
   refundTransactionRequest,
+  resetDemoRequest,
 } from "../api/client";
 import { useAuthStore } from "./useAuthStore";
 import type { WorkflowStep } from "../intent/executor";
@@ -166,6 +168,17 @@ export interface AppState {
   stepStatuses: Record<string, IntentStepStatus>;
   outcome: IntentOutcome | null;
   autoRun: boolean;
+  demoPanelOpen: boolean;
+  demoRole: UserRole;
+  demoRoleError: string | null;
+  demoForceApiFailure: boolean;
+  demoForceVerifyFailure: boolean;
+  forceFallbackParser: boolean;
+  demoStepDelayMs: number;
+  demoResetLoading: boolean;
+  demoResetError: string | null;
+  demoResetSuccess: string | null;
+  demoResetVersion: number;
   currentWorkflowId: string | null;
   recoveryMessage: IntentRecoveryMessage | null;
   intentError: string | null;
@@ -208,6 +221,14 @@ export interface AppState {
   setStepStatuses: (statuses: Record<string, IntentStepStatus>) => void;
   setIntentOutcome: (outcome: IntentOutcome | null) => void;
   setAutoRun: (enabled: boolean) => void;
+  setDemoPanelOpen: (open: boolean) => void;
+  setDemoRole: (role: UserRole) => void;
+  setDemoRoleError: (message: string | null) => void;
+  setDemoForceApiFailure: (enabled: boolean) => void;
+  setDemoForceVerifyFailure: (enabled: boolean) => void;
+  setForceFallbackParser: (enabled: boolean) => void;
+  setDemoStepDelayMs: (delayMs: number) => void;
+  resetDemoData: () => Promise<void>;
   setCurrentWorkflowId: (workflowId: string | null) => void;
   setRecoveryMessage: (message: IntentRecoveryMessage | null) => void;
   setIntentError: (message: string | null) => void;
@@ -272,6 +293,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   stepStatuses: {},
   outcome: null,
   autoRun: false,
+  demoPanelOpen: false,
+  demoRole: "analyst",
+  demoRoleError: null,
+  demoForceApiFailure: false,
+  demoForceVerifyFailure: false,
+  forceFallbackParser: false,
+  demoStepDelayMs: 500,
+  demoResetLoading: false,
+  demoResetError: null,
+  demoResetSuccess: null,
+  demoResetVersion: 0,
   currentWorkflowId: null,
   recoveryMessage: null,
   intentError: null,
@@ -639,6 +671,84 @@ export const useAppStore = create<AppState>((set, get) => ({
   setIntentOutcome: (outcome) => set({ outcome }),
 
   setAutoRun: (autoRun) => set({ autoRun }),
+
+  setDemoPanelOpen: (demoPanelOpen) => set({ demoPanelOpen }),
+
+  setDemoRole: (demoRole) => set({ demoRole, demoRoleError: null }),
+
+  setDemoRoleError: (demoRoleError) => set({ demoRoleError }),
+
+  setDemoForceApiFailure: (demoForceApiFailure) =>
+    set({ demoForceApiFailure }),
+
+  setDemoForceVerifyFailure: (demoForceVerifyFailure) =>
+    set({ demoForceVerifyFailure }),
+
+  setForceFallbackParser: (forceFallbackParser) =>
+    set({ forceFallbackParser }),
+
+  setDemoStepDelayMs: (demoStepDelayMs) =>
+    set({ demoStepDelayMs: Math.max(0, Math.min(1500, demoStepDelayMs)) }),
+
+  resetDemoData: async () => {
+    const token = getTokenOrRedirect(get().navigate);
+    if (!token) return;
+
+    set({ demoResetLoading: true, demoResetError: null, demoResetSuccess: null });
+    try {
+      const result = await resetDemoRequest(token);
+      set({
+        dashboardLoading: false,
+        dashboardError: null,
+        dashboardTransactions: [],
+        transactionsLoading: false,
+        transactionsError: null,
+        transactions: [],
+        filters: { ...DEFAULT_TRANSACTION_FILTERS },
+        selectedTransactionId: null,
+        selectedTransaction: null,
+        transactionEvents: [],
+        transactionRootCause: null,
+        drawerOpen: false,
+        drawerLoading: false,
+        drawerError: null,
+        drawerEventsError: null,
+        refundLoading: false,
+        refundError: null,
+        products: [],
+        productsLoading: false,
+        productsError: null,
+        selectedProductIds: [],
+        comparisonOpen: false,
+        comparisonLoading: false,
+        comparisonResult: null,
+        comparisonError: null,
+        reports: [],
+        reportsLoading: false,
+        reportsError: null,
+        activeReportId: null,
+        reportActionLoading: false,
+        reportActionError: null,
+        reportActionSuccess: null,
+        demoResetVersion: get().demoResetVersion + 1,
+      });
+      await Promise.all([
+        get().loadDashboard(),
+        get().loadTransactions(),
+        get().loadProducts(),
+        get().loadReports(),
+      ]);
+      set({
+        demoResetLoading: false,
+        demoResetSuccess: `Demo data reset (${result.seed.transactions} transactions, ${result.seed.products} products).`,
+      });
+    } catch (err) {
+      set({
+        demoResetLoading: false,
+        demoResetError: handleApiFailure(err, get().navigate),
+      });
+    }
+  },
 
   setCurrentWorkflowId: (currentWorkflowId) => set({ currentWorkflowId }),
 

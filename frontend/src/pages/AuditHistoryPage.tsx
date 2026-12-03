@@ -8,6 +8,7 @@ import {
   type AuditStatus,
 } from "../api/client";
 import { AppShell } from "../components";
+import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
 
 type ViewMode = "table" | "workflows";
@@ -137,6 +138,7 @@ export default function AuditHistoryPage() {
   const location = useLocation();
   const token = useAuthStore((state) => state.token);
   const hasPermission = useAuthStore((state) => state.hasPermission);
+  const demoResetVersion = useAppStore((state) => state.demoResetVersion);
   const [form, setForm] = useState<FilterForm>(() => ({
     ...EMPTY_FILTERS,
     workflowId: new URLSearchParams(location.search).get("workflow_id") ?? "",
@@ -183,7 +185,7 @@ export default function AuditHistoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [appliedFilters, token]);
+  }, [appliedFilters, demoResetVersion, token]);
 
   useEffect(() => {
     void loadRows();

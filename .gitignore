@@ -4,3 +4,5 @@ node_modules/
 *.db
 __pycache__/
 dist/
+frontend/test-results/
+frontend/playwright-report/

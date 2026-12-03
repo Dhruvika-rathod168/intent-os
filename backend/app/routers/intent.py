@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -26,6 +27,7 @@ from app.services.replanner import fallback_replan, validate_replan
 router = APIRouter(prefix="/intent", tags=["intent"])
 logger = logging.getLogger(__name__)
 LLM_TIMEOUT_SECONDS = 8
+LLM_MODE = os.getenv("LLM_MODE", "llm").strip().lower()
 
 
 @router.get("/registry")
@@ -43,19 +45,22 @@ async def parse_intent(
     registry = load_action_registry()
     state = payload.currentAppState.model_dump()
 
-    try:
-        raw_plan = await asyncio.wait_for(
-            asyncio.to_thread(
-                llm_client.parse_with_llm,
-                payload.utterance,
-                state,
-                current_user.role,
-            ),
-            timeout=LLM_TIMEOUT_SECONDS,
-        )
-        return validate_intent_plan(raw_plan, registry, "llm")
-    except Exception as exc:
-        logger.warning("Intent LLM plan unavailable or invalid; using fallback: %s", exc)
+    if LLM_MODE != "fallback" and not payload.force_fallback:
+        try:
+            raw_plan = await asyncio.wait_for(
+                asyncio.to_thread(
+                    llm_client.parse_with_llm,
+                    payload.utterance,
+                    state,
+                    current_user.role,
+                ),
+                timeout=LLM_TIMEOUT_SECONDS,
+            )
+            return validate_intent_plan(raw_plan, registry, "llm")
+        except Exception as exc:
+            logger.warning(
+                "Intent LLM plan unavailable or invalid; using fallback: %s", exc
+            )
 
     fallback_plan = fallback_parser.parse_fallback(payload.utterance, state)
     return validate_intent_plan(fallback_plan, registry, "fallback")
@@ -92,31 +97,32 @@ async def replan_intent(
         step.model_dump() for step in payload.completedSteps
     ]
 
-    try:
-        raw_plan = await asyncio.wait_for(
-            asyncio.to_thread(
-                llm_client.replan_with_llm,
-                payload.utterance,
-                failed_step,
-                completed_steps,
+    if LLM_MODE != "fallback":
+        try:
+            raw_plan = await asyncio.wait_for(
+                asyncio.to_thread(
+                    llm_client.replan_with_llm,
+                    payload.utterance,
+                    failed_step,
+                    completed_steps,
+                    state,
+                    current_user.role,
+                ),
+                timeout=LLM_TIMEOUT_SECONDS,
+            )
+            raw_plan["intent"] = payload.utterance
+            return validate_replan(
+                raw_plan,
+                "llm",
+                registry,
                 state,
                 current_user.role,
-            ),
-            timeout=LLM_TIMEOUT_SECONDS,
-        )
-        raw_plan["intent"] = payload.utterance
-        return validate_replan(
-            raw_plan,
-            "llm",
-            registry,
-            state,
-            current_user.role,
-            failed_step,
-        )
-    except Exception as exc:
-        logger.warning(
-            "Intent replan unavailable or invalid; using fallback: %s", exc
-        )
+                failed_step,
+            )
+        except Exception as exc:
+            logger.warning(
+                "Intent replan unavailable or invalid; using fallback: %s", exc
+            )
 
     fallback_plan = fallback_replan(
         payload.utterance,

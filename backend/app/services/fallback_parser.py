@@ -9,11 +9,23 @@ NUMERIC_TRANSACTION_ID_PATTERN = re.compile(
     r"\b(?:transaction|payment)\s+(?:(?:by\s+)?(?:id|number)\s*)?(?:#|:)?\s*(\d+)\b",
     re.IGNORECASE,
 )
+DATE_RANGE_PATTERN = re.compile(
+    r"\b(?:from\s+)?(\d{4}-\d{2}-\d{2})\s+(?:to|through|until)\s+(\d{4}-\d{2}-\d{2})\b",
+    re.IGNORECASE,
+)
 
 
 def _extract_transaction_id(text: str) -> int | None:
     match = TRANSACTION_ID_PATTERN.search(text) or NUMERIC_TRANSACTION_ID_PATTERN.search(text)
     return int(match.group(1)) if match else None
+
+
+def _extract_date_range(text: str) -> dict[str, str]:
+    matches = list(DATE_RANGE_PATTERN.finditer(text))
+    if not matches:
+        return {}
+    match = matches[-1]
+    return {"date_from": match.group(1), "date_to": match.group(2)}
 
 
 def _step(action: str, params: dict[str, Any], reason: str) -> dict[str, Any]:
@@ -75,7 +87,11 @@ def parse_fallback(
             "intent": text,
             "confidence": 0.84,
             "steps": _navigation_steps(current_app_state, "/transactions") + [
-                _step("find_failed_transactions", {}, "Show transactions with failed payments."),
+                _step(
+                    "find_failed_transactions",
+                    _extract_date_range(text),
+                    "Show transactions with failed payments.",
+                ),
             ],
             "needs_clarification": False,
             "clarification_question": None,
@@ -103,7 +119,11 @@ def parse_fallback(
             "missing_params": [],
         }
 
-    if "top" in normalized and "product" in normalized and "rating" in normalized:
+    if (
+        "top" in normalized
+        and "product" in normalized
+        and ("rating" in normalized or "rated" in normalized)
+    ):
         match = re.search(r"\btop\s+(\d+)\b", normalized)
         if not match or not 2 <= int(match.group(1)) <= 4:
             return _clarification(
@@ -152,23 +172,30 @@ def parse_fallback(
             "missing_params": [],
         }
 
-    if "report" in normalized and any(word in normalized for word in ("generate", "create", "make")):
+    if "report" in normalized and any(
+        word in normalized for word in ("generate", "create", "make", "prepare")
+    ):
         if "last month" not in normalized and "last 30 days" not in normalized:
             return _clarification(
                 text,
                 "Which report period should I use?",
                 ["period"],
             )
+        steps = _navigation_steps(current_app_state, "/reports") + [
+            _step(
+                "generate_report",
+                {"period": "last_30_days", "type": "summary"},
+                "Generate a summary report for the last month.",
+            ),
+        ]
+        if "prepare" in normalized:
+            steps.append(
+                _step("export_report", {}, "Export the prepared report.")
+            )
         return {
             "intent": text,
             "confidence": 0.78,
-            "steps": _navigation_steps(current_app_state, "/reports") + [
-                _step(
-                    "generate_report",
-                    {"period": "last_30_days", "type": "summary"},
-                    "Generate a summary report for the last month.",
-                ),
-            ],
+            "steps": steps,
             "needs_clarification": False,
             "clarification_question": None,
             "missing_params": [],

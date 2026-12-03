@@ -159,6 +159,24 @@ def test_llm_timeout_uses_fallback(
     assert response.json()["source"] == "fallback"
 
 
+def test_fallback_mode_does_not_call_llm(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("app.routers.intent.LLM_MODE", "fallback")
+
+    def unexpected_llm_call(*_args):
+        raise AssertionError("LLM should not be called in fallback mode.")
+
+    monkeypatch.setattr(
+        "app.routers.intent.llm_client.parse_with_llm", unexpected_llm_call
+    )
+    response = _request(client, auth_headers, "show failed transactions")
+    assert response.status_code == 200
+    assert response.json()["source"] == "fallback"
+
+
 @pytest.mark.parametrize(
     ("utterance", "state", "expected_actions"),
     [
@@ -175,6 +193,11 @@ def test_llm_timeout_uses_fallback(
             ["navigate_to", "select_products", "compare_products"],
         ),
         (
+            "compare the top 3 rated products",
+            {},
+            ["navigate_to", "select_products", "compare_products"],
+        ),
+        (
             "compare selected products",
             {"selectedProductIds": [3, 5]},
             ["navigate_to", "select_products", "compare_products"],
@@ -183,6 +206,11 @@ def test_llm_timeout_uses_fallback(
             "generate a report for last month",
             {},
             ["navigate_to", "generate_report"],
+        ),
+        (
+            "prepare a report using last month's data",
+            {},
+            ["navigate_to", "generate_report", "export_report"],
         ),
         (
             "export the active report",
@@ -208,6 +236,27 @@ def test_fallback_rules(
     body = response.json()
     assert body["source"] == "fallback"
     assert [step["action"] for step in body["steps"]] == expected_actions
+
+
+def test_fallback_extracts_the_latest_failed_transaction_date_range(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "app.routers.intent.llm_client.parse_with_llm",
+        lambda *_: (_ for _ in ()).throw(RuntimeError("LLM unavailable")),
+    )
+    response = _request(
+        client,
+        auth_headers,
+        "show failed transactions from 2099-01-01 to 2099-01-02",
+    )
+    assert response.status_code == 200
+    assert response.json()["steps"][-1]["params"] == {
+        "date_from": "2099-01-01",
+        "date_to": "2099-01-02",
+    }
 
 
 def test_ambiguous_utterance_requests_clarification(
@@ -245,3 +294,35 @@ def test_find_why_uses_selected_transaction(
         "open_transaction",
         "get_root_cause",
     ]
+
+
+def test_force_fallback_request_does_not_call_llm(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def unexpected_llm_call(*_args):
+        raise AssertionError("LLM should not be called when fallback is forced.")
+
+    monkeypatch.setattr(
+        "app.routers.intent.llm_client.parse_with_llm", unexpected_llm_call
+    )
+    response = client.post(
+        "/intent/parse",
+        headers=auth_headers,
+        json={
+            "utterance": "show failed transactions",
+            "currentAppState": {
+                "route": "/",
+                "filters": {},
+                "selectedTransactionId": None,
+                "selectedProductIds": [],
+                "activeReportId": None,
+            },
+            "userRole": "analyst",
+            "force_fallback": True,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["source"] == "fallback"

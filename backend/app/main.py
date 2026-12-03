@@ -13,6 +13,7 @@ from app.auth import ApiError
 from app.db import init_db
 from app.routers.auth import router as auth_router
 from app.routers.audit import router as audit_router
+from app.routers.demo import router as demo_router
 from app.routers.intent import router as intent_router
 from app.routers.products import router as products_router
 from app.routers.reports import router as reports_router
@@ -66,6 +67,7 @@ def validation_error_handler(_request: Request, exc: RequestValidationError) -> 
 
 app.include_router(auth_router)
 app.include_router(audit_router)
+app.include_router(demo_router)
 app.include_router(intent_router)
 app.include_router(transactions_router)
 app.include_router(products_router)

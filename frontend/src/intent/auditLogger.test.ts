@@ -6,7 +6,10 @@ import {
   getQueuedAuditRowCount,
   runAuditedWorkflow,
 } from "./auditLogger";
-import type { WorkflowStep } from "./executor";
+import {
+  WorkflowEventEmitter,
+  type WorkflowStep,
+} from "./executor";
 
 function step(
   action: string,
@@ -121,5 +124,42 @@ describe("workflow audit logger", () => {
 
     expect(retriedBatches).toEqual([4]);
     expect(getQueuedAuditRowCount(9)).toBe(0);
+  });
+
+  it("audits the in-flight cancelled step separately from unstarted skipped steps", async () => {
+    const batches: AuditLogCreate[][] = [];
+    const controller = new AbortController();
+    const eventEmitter = new WorkflowEventEmitter();
+    eventEmitter.on("step_succeeded", () => controller.abort());
+
+    await runAuditedWorkflow(
+      [
+        step("navigate_to", { path: "/transactions" }),
+        {
+          ...step("navigate_to", { path: "/products" }),
+          stepId: "step-open-products",
+        },
+      ],
+      {
+        sessionId: "session-cancel",
+        workflowId: "workflow-cancel",
+        utterance: "Open transactions and products",
+        userId: 10,
+        sendBatch: async (rows) => {
+          batches.push(rows);
+        },
+      },
+      {
+        stepDelayMs: 0,
+        signal: controller.signal,
+        eventEmitter,
+        store: appStore,
+      }
+    );
+
+    const stepRows = batches[0].filter((row) => row.row_type === "step");
+    expect(stepRows.map((row) => row.status)).toEqual(["success", "skipped"]);
+    expect(batches[0].find((row) => row.row_type === "workflow_summary")?.status)
+      .toBe("cancelled");
   });
 });

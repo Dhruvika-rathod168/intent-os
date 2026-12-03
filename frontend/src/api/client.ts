@@ -22,6 +22,17 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface DemoResetResponse {
+  seed: {
+    users: number;
+    products: number;
+    transactions: number;
+    failed_transactions: number;
+    events: number;
+    reports: number;
+  };
+}
+
 export interface TransactionItem {
   id: number;
   customer: string;
@@ -131,6 +142,7 @@ export interface IntentParseRequest {
   utterance: string;
   currentAppState: IntentAppState;
   userRole: UserRole;
+  force_fallback?: boolean;
 }
 
 export interface PlannedIntentStep extends IntentStep {
@@ -296,6 +308,13 @@ export function fetchMeRequest(token: string): Promise<AuthUser> {
 
 export function fetchHealth(): Promise<HealthStatus> {
   return apiRequest<HealthStatus>("/health");
+}
+
+export function resetDemoRequest(token: string): Promise<DemoResetResponse> {
+  return apiRequest<DemoResetResponse>("/demo/reset", {
+    method: "POST",
+    token,
+  });
 }
 
 function auditQuery(

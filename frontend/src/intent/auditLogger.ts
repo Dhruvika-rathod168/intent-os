@@ -269,7 +269,10 @@ export function createAuditLogger(
       const row = rows.get(event.stepId);
       if (!row) return;
       if (row.status === "denied") return;
-      row.status = /cancel/i.test(event.reason) ? "cancelled" : "skipped";
+      row.status =
+        /cancel/i.test(event.reason) && stepStartedAt.has(event.stepId)
+          ? "cancelled"
+          : "skipped";
       row.duration_ms = Date.now() - (stepStartedAt.get(event.stepId) ?? Date.now());
     }),
     emitter.on("recovery_decision", (event) => {
