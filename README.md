@@ -1,2 +1,37 @@
 # intent-os
 Intent-native web app: state a goal like "find why this payment failed" and the platform builds a permission-checked workflow, drives the real UI state, verifies each step, recovers from failures, and logs an auditable trail.
+
+## Run Instructions
+
+### Prerequisites
+- Python 3.10+ (with virtual environment at `backend/venv`)
+- Node.js 18+ and npm
+
+### 1. Environment Setup
+Copy `.env.example` to `.env` in the repository root and set `LLM_API_KEY` and `JWT_SECRET`:
+```powershell
+Copy-Item .env.example .env
+```
+
+### 2. Backend (FastAPI + SQLite)
+Install dependencies into `backend/venv` (if not already installed) and start the API server:
+```powershell
+cd backend
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+Verify the health endpoint:
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+```
+Expected response: `{"status": "ok"}`.
+
+### 3. Frontend (React + Vite + Tailwind)
+In a second terminal, install dependencies and start the Vite dev server:
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+Open `http://localhost:5173` in your browser.
+
