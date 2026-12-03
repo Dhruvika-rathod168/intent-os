@@ -9,15 +9,16 @@ from dotenv import load_dotenv
 
 from app.services.actions import load_action_registry
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+load_dotenv(Path(__file__).resolve().parents[3] / ".env")
 
 
-def parse_with_llm(
+def _call_for_plan(
     utterance: str,
     current_app_state: dict[str, Any],
     user_role: str,
+    task_instructions: str,
 ) -> dict[str, Any]:
-    """Ask Gemini for an intent plan, exposing only registry-defined action tools."""
+    """Ask Gemini for a plan using only the shared registry's action tools."""
     api_key = os.getenv("LLM_API_KEY")
     if not api_key:
         raise RuntimeError("LLM_API_KEY is not configured.")
@@ -45,15 +46,16 @@ def parse_with_llm(
             )
         )
 
-    system_prompt = (
-        "Plan the user's goal using only the supplied registered action tools. "
-        "Never invent actions or parameters. If the goal is ambiguous or required "
-        "parameters are missing, request clarification instead of guessing. Prefer "
-        "the fewest steps. Do not evaluate permissions; the planner handles that. "
-        "Use registered action function calls for every step. Return a JSON object "
-        "with intent, confidence, needs_clarification, clarification_question, "
-        "and missing_params as response text."
-    )
+    system_prompt = f"""
+Plan the user's goal using only the supplied registered action tools.
+Never invent actions or parameters. If the goal is ambiguous or required
+parameters are missing, request clarification instead of guessing. Prefer the
+fewest steps. Do not evaluate permissions; the planner handles that. Use
+registered action function calls for every step. Return a JSON object with
+intent, confidence, needs_clarification, clarification_question, and
+missing_params as response text.
+{task_instructions}
+""".strip()
     prompt = (
         f"Goal: {utterance}\n"
         f"Current app state: {json.dumps(current_app_state)}\n"
@@ -115,3 +117,38 @@ def parse_with_llm(
         "clarification_question": metadata.get("clarification_question"),
         "missing_params": metadata.get("missing_params", []),
     }
+
+
+def parse_with_llm(
+    utterance: str,
+    current_app_state: dict[str, Any],
+    user_role: str,
+) -> dict[str, Any]:
+    """Create an initial intent plan using registry-generated Gemini tools."""
+    return _call_for_plan(
+        utterance,
+        current_app_state,
+        user_role,
+        "Build the shortest valid plan for the stated goal.",
+    )
+
+
+def replan_with_llm(
+    utterance: str,
+    failed_step: dict[str, Any],
+    completed_steps: list[dict[str, Any]],
+    current_app_state: dict[str, Any],
+    user_role: str,
+) -> dict[str, Any]:
+    """Create an alternative route after a step failure."""
+    instructions = (
+        "Re-plan around the failed step and avoid returning it as the sole "
+        "unchanged step. Prefer an alternative registered action path; use the "
+        "same action only when it follows a meaningful alternative step."
+    )
+    context = (
+        f"Failed step: {json.dumps(failed_step)}\n"
+        f"Completed steps: {json.dumps(completed_steps)}\n"
+        f"Original goal: {utterance}"
+    )
+    return _call_for_plan(context, current_app_state, user_role, instructions)

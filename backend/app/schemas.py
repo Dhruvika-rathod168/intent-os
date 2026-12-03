@@ -214,3 +214,30 @@ class IntentPlanResponse(BaseModel):
     needs_clarification: bool = False
     missing_params: list[str] = Field(default_factory=list)
     clarification_question: str | None = None
+
+
+class IntentActionError(BaseModel):
+    """Error details from a failed action execution."""
+
+    code: str
+    message: str
+
+
+class IntentFailedStep(BaseModel):
+    """Failed registered action and its execution error."""
+
+    action: str
+    params: dict[str, Any]
+    error: IntentActionError
+
+
+class IntentReplanRequest(BaseModel):
+    """Execution context used to request an alternative registered workflow."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    utterance: str = Field(min_length=1)
+    failedStep: IntentFailedStep
+    completedSteps: list[IntentPlanStep] = Field(default_factory=list)
+    currentAppState: IntentPlanAppState
+    userRole: str

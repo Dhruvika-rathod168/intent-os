@@ -11,6 +11,7 @@ from app.schemas import (
     IntentParseResponse,
     IntentPlanRequest,
     IntentPlanResponse,
+    IntentReplanRequest,
 )
 from app.services.actions import load_action_registry
 from app.services import fallback_parser, llm_client
@@ -20,6 +21,7 @@ from app.services.planner import (
     plan_workflow,
     validate_intent_plan,
 )
+from app.services.replanner import fallback_replan, validate_replan
 
 router = APIRouter(prefix="/intent", tags=["intent"])
 logger = logging.getLogger(__name__)
@@ -75,3 +77,57 @@ def plan_intent(
         raise ApiError(422, "PLAN_CYCLE", str(exc)) from exc
     except PlanValidationError as exc:
         raise ApiError(422, "PLAN_VALIDATION_ERROR", str(exc)) from exc
+
+
+@router.post("/replan", response_model=IntentParseResponse)
+async def replan_intent(
+    payload: IntentReplanRequest,
+    current_user: User = Depends(get_current_user),
+) -> IntentParseResponse:
+    """Create an alternative route and revalidate it against current permissions."""
+    registry = load_action_registry()
+    state = payload.currentAppState.model_dump()
+    failed_step = payload.failedStep.model_dump()
+    completed_steps = [
+        step.model_dump() for step in payload.completedSteps
+    ]
+
+    try:
+        raw_plan = await asyncio.wait_for(
+            asyncio.to_thread(
+                llm_client.replan_with_llm,
+                payload.utterance,
+                failed_step,
+                completed_steps,
+                state,
+                current_user.role,
+            ),
+            timeout=LLM_TIMEOUT_SECONDS,
+        )
+        raw_plan["intent"] = payload.utterance
+        return validate_replan(
+            raw_plan,
+            "llm",
+            registry,
+            state,
+            current_user.role,
+            failed_step,
+        )
+    except Exception as exc:
+        logger.warning(
+            "Intent replan unavailable or invalid; using fallback: %s", exc
+        )
+
+    fallback_plan = fallback_replan(
+        payload.utterance,
+        failed_step,
+        state,
+    )
+    return validate_replan(
+        fallback_plan,
+        "fallback",
+        registry,
+        state,
+        current_user.role,
+        failed_step,
+    )

@@ -43,7 +43,8 @@ export type FailureDecision =
   | "skip"
   | "abort"
   | "resume_with_params"
-  | { type: "resume_with_params"; params: Record<string, unknown> };
+  | { type: "resume_with_params"; params: Record<string, unknown> }
+  | { type: "replan"; steps: WorkflowStep[] };
 
 export interface StepFailureContext {
   step: WorkflowStep;
@@ -51,6 +52,17 @@ export interface StepFailureContext {
   error: WorkflowErrorDetails;
   attempt: number;
   store: ActionStore;
+  previousState: ReturnType<ActionStore["getState"]>;
+  completedSteps: WorkflowStep[];
+  eventEmitter: WorkflowEventEmitter;
+  emitRecoveryDecision: (
+    decision: "retry" | "replan" | "skip" | "ask" | "abort",
+    reason: string
+  ) => void;
+  requestClarification: (
+    question: string,
+    options: string[]
+  ) => Promise<string | null>;
 }
 
 export type WorkflowEventMap = {
@@ -70,6 +82,13 @@ export type WorkflowEventMap = {
     error: WorkflowErrorDetails;
   };
   step_skipped: { stepId: string; action: string; reason: string };
+  step_empty: { stepId: string; action: string; message: string };
+  recovery_decision: {
+    stepId: string;
+    action: string;
+    decision: "retry" | "replan" | "skip" | "ask" | "abort";
+    reason: string;
+  };
   clarification_needed: {
     stepId: string;
     question: string;
@@ -291,7 +310,9 @@ function abortable<T>(operation: Promise<T>, signal?: AbortSignal): Promise<T> {
 
 function waitForClarification(
   step: WorkflowStep,
-  emitter: WorkflowEventEmitter,
+  emitClarification: (
+    payload: WorkflowEventMap["clarification_needed"]
+  ) => void,
   signal?: AbortSignal
 ): Promise<{ answer: string } | { cancelled: true }> {
   if (signal?.aborted) return Promise.resolve({ cancelled: true });
@@ -313,7 +334,7 @@ function waitForClarification(
     const onAbort = () => finish({ cancelled: true });
 
     signal?.addEventListener("abort", onAbort, { once: true });
-    emitter.emit("clarification_needed", {
+    emitClarification({
       stepId: step.stepId,
       question,
       options,
@@ -342,7 +363,9 @@ export async function runWorkflow(
   const startedAt = Date.now();
   const emittedEvents: WorkflowEvent[] = [];
   const results: StepExecutionResult[] = [];
+  const completedSteps: WorkflowStep[] = [];
   const clarificationAnswers: Record<string, string> = {};
+  const executionQueue = [...workflow];
   let forceApiFailure = options.forceApiFailure ?? false;
   let forceVerifyFailure = options.forceVerifyFailure ?? false;
   let cancelled = options.signal?.aborted ?? false;
@@ -356,9 +379,11 @@ export async function runWorkflow(
     emitter.emit(type, payload);
   };
 
-  emit("workflow_started", { totalSteps: workflow.length });
+  emit("workflow_started", { totalSteps: executionQueue.length });
 
-  for (const step of workflow) {
+  let queueIndex = 0;
+  while (queueIndex < executionQueue.length) {
+    const step = executionQueue[queueIndex];
     if (cancelled || options.signal?.aborted) {
       cancelled = true;
       emit("step_skipped", {
@@ -367,6 +392,7 @@ export async function runWorkflow(
         reason: "Workflow cancelled.",
       });
       results.push(skippedResult(step, "Workflow cancelled."));
+      queueIndex += 1;
       continue;
     }
 
@@ -377,6 +403,7 @@ export async function runWorkflow(
         reason: step.reason,
       });
       results.push(skippedResult(step, step.reason));
+      queueIndex += 1;
       continue;
     }
 
@@ -385,6 +412,8 @@ export async function runWorkflow(
     let params = { ...step.params };
     let attempt = 0;
     let completed = false;
+    let resumedWithParams = false;
+    const previousState = store.getState();
 
     while (!completed) {
       attempt += 1;
@@ -392,6 +421,7 @@ export async function runWorkflow(
       let attemptActive = true;
 
       try {
+        let actionResult: ActionResult | undefined;
         const operation = async () => {
           if (forceApiFailure) {
             forceApiFailure = false;
@@ -410,6 +440,7 @@ export async function runWorkflow(
           }
 
           const result = await action.effect(params, store);
+          actionResult = result;
           if (!attemptActive || options.signal?.aborted) {
             throw new WorkflowCancelledError();
           }
@@ -450,8 +481,40 @@ export async function runWorkflow(
           }
         );
 
+        if (actionResult?.kind === "empty") {
+          const message =
+            actionResult.message ??
+            "No results were found. Would you like to widen the date range?";
+          emit("step_empty", {
+            stepId: step.stepId,
+            action: step.action,
+            message,
+          });
+          const response = await waitForClarification(
+            {
+              ...step,
+              params: {
+                question: `${message} Would you like to widen the date range?`,
+                options: ["Widen the date range", "Keep the current date range"],
+              },
+            },
+            (payload) => emit("clarification_needed", payload),
+            options.signal
+          );
+          if ("cancelled" in response) {
+            store.getState().clearClarification();
+            throw new WorkflowCancelledError();
+          }
+          clarificationAnswers[step.stepId] = response.answer;
+          store.getState().clearClarification();
+        }
+
         if (step.action === "ask_clarification") {
-          const response = await waitForClarification(step, emitter, options.signal);
+          const response = await waitForClarification(
+            step,
+            (payload) => emit("clarification_needed", payload),
+            options.signal
+          );
           if ("cancelled" in response) {
             store.getState().clearClarification();
             throw new WorkflowCancelledError();
@@ -474,6 +537,7 @@ export async function runWorkflow(
           durationMs,
           errors,
         });
+        completedSteps.push(step);
         completed = true;
       } catch (error) {
         attemptActive = false;
@@ -509,6 +573,28 @@ export async function runWorkflow(
           error: details,
           attempt,
           store,
+          previousState,
+          completedSteps: [...completedSteps],
+          eventEmitter: emitter,
+          emitRecoveryDecision: (decision, reason) =>
+            emit("recovery_decision", {
+              stepId: step.stepId,
+              action: step.action,
+              decision,
+              reason,
+            }),
+          requestClarification: async (question, optionsList) => {
+            const response = await waitForClarification(
+              {
+                ...step,
+                action: "ask_clarification",
+                params: { question, options: optionsList },
+              },
+              (payload) => emit("clarification_needed", payload),
+              options.signal
+            );
+            return "cancelled" in response ? null : response.answer;
+          },
         };
         let decision: FailureDecision | undefined;
         if (options.onFailure) {
@@ -595,13 +681,26 @@ export async function runWorkflow(
         } else if (
           typeof decision === "object" &&
           decision.type === "resume_with_params" &&
-          attempt < 2
+          !resumedWithParams
         ) {
-          params = { ...decision.params };
+          params = { ...params, ...decision.params };
+          resumedWithParams = true;
           continue;
-        } else if (decision === "resume_with_params" && attempt < 2) {
+        } else if (decision === "resume_with_params" && !resumedWithParams) {
           params = { ...failureContext.params };
+          resumedWithParams = true;
           continue;
+        } else if (typeof decision === "object" && decision.type === "replan") {
+          results.push({
+            stepId: step.stepId,
+            action: step.action,
+            status: "failed",
+            durationMs: Date.now() - stepStartedAt,
+            errors,
+            reason: "Replaced with a replanned alternative workflow.",
+          });
+          executionQueue.splice(queueIndex + 1, 0, ...decision.steps);
+          completed = true;
         } else {
           results.push({
             stepId: step.stepId,
@@ -620,7 +719,7 @@ export async function runWorkflow(
       const reason = cancelled
         ? "Workflow cancelled."
         : "Skipped because workflow execution stopped after a failure.";
-      for (const remaining of workflow.slice(workflow.indexOf(step) + 1)) {
+      for (const remaining of executionQueue.slice(queueIndex + 1)) {
         emit("step_skipped", {
           stepId: remaining.stepId,
           action: remaining.action,
@@ -630,13 +729,19 @@ export async function runWorkflow(
       }
       break;
     }
+    queueIndex += 1;
   }
 
+  const hasUnrecoveredNonSuccess = results.some(
+    (result) =>
+      result.status !== "success" &&
+      result.reason !== "Replaced with a replanned alternative workflow."
+  );
   const outcome: WorkflowOutcome = cancelled
     ? "cancelled"
     : abortedAfterFailure
       ? "failed"
-      : results.some((result) => result.status !== "success")
+      : hasUnrecoveredNonSuccess
         ? "partial"
         : "success";
   const durationMs = Date.now() - startedAt;

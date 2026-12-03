@@ -90,6 +90,60 @@ export interface GenerateReportParams {
   type: string;
 }
 
+export interface IntentStep {
+  action: string;
+  params: Record<string, unknown>;
+  reason: string;
+}
+
+export interface IntentAppState {
+  route: string;
+  filters: Record<string, unknown>;
+  selectedTransactionId: number | null;
+  selectedProductIds: number[];
+  activeReportId: number | null;
+  selectedTransactionStatus?: string | null;
+}
+
+export interface IntentReplanRequest {
+  utterance: string;
+  failedStep: {
+    action: string;
+    params: Record<string, unknown>;
+    error: { code: string; message: string };
+  };
+  completedSteps: IntentStep[];
+  currentAppState: IntentAppState;
+  userRole: UserRole;
+}
+
+export interface IntentParseResponse {
+  intent: string;
+  confidence: number;
+  source: "llm" | "fallback";
+  steps: IntentStep[];
+  needs_clarification: boolean;
+  clarification_question?: string | null;
+  missing_params: string[];
+}
+
+export interface PlannedIntentStep extends IntentStep {
+  stepId: string;
+  status: "allowed" | "denied" | "auto_added" | "skipped_redundant";
+  requiredPermission: string | null;
+  allowedRoles?: string[] | null;
+}
+
+export interface IntentPlanResponse {
+  workflow: PlannedIntentStep[];
+  blocked: boolean;
+  partial_executable_prefix: string[];
+  summary: string;
+  needs_clarification: boolean;
+  missing_params: string[];
+  clarification_question?: string | null;
+}
+
 export class ApiClientError extends Error {
   status: number;
   code: string;
@@ -186,6 +240,32 @@ export function fetchMeRequest(token: string): Promise<AuthUser> {
 
 export function fetchHealth(): Promise<HealthStatus> {
   return apiRequest<HealthStatus>("/health");
+}
+
+export function replanIntentRequest(
+  token: string,
+  payload: IntentReplanRequest
+): Promise<IntentParseResponse> {
+  return apiRequest<IntentParseResponse>("/intent/replan", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    token,
+  });
+}
+
+export function planIntentRequest(
+  token: string,
+  payload: {
+    steps: IntentStep[];
+    currentAppState: IntentAppState;
+    userRole: UserRole;
+  }
+): Promise<IntentPlanResponse> {
+  return apiRequest<IntentPlanResponse>("/intent/plan", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    token,
+  });
 }
 
 export function fetchTransactionsRequest(

@@ -129,7 +129,8 @@
         "providedBy": ["open_transaction"]
       }
     ],
-    "estimatedCost": 2
+    "estimatedCost": 2,
+    "optional": true
   },
   {
     "id": "select_products",

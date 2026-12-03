@@ -31,6 +31,7 @@ export interface ActionPrecondition {
 
 export interface ActionResult {
   ok: boolean;
+  kind?: "success" | "empty";
   code?: string;
   message?: string;
   error?: string;
@@ -48,6 +49,7 @@ export interface SharedActionMetadata {
   requiredPermission: string | null;
   preconditions: ActionPrecondition[];
   estimatedCost: number;
+  optional?: boolean;
 }
 
 export interface ActionDefinition<TParams = Record<string, unknown>>
@@ -134,7 +136,11 @@ const implementations: Record<string, ActionImplementation<Record<string, unknow
       }
       return {
         ok: true,
-        message: `Filtered ${next.transactions.length} transaction(s)`,
+        kind: next.transactions.length === 0 ? "empty" : "success",
+        message:
+          next.transactions.length === 0
+            ? "No transactions matched these filters."
+            : `Filtered ${next.transactions.length} transaction(s)`,
         data: next.transactions,
       };
     },
@@ -166,7 +172,11 @@ const implementations: Record<string, ActionImplementation<Record<string, unknow
       }
       return {
         ok: true,
-        message: `Found ${next.transactions.length} failed transaction(s)`,
+        kind: next.transactions.length === 0 ? "empty" : "success",
+        message:
+          next.transactions.length === 0
+            ? "No failed transactions matched these filters."
+            : `Found ${next.transactions.length} failed transaction(s)`,
         data: next.transactions,
       };
     },

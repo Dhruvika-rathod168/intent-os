@@ -66,6 +66,9 @@ function handleApiFailure(
     if (err.status === 404) {
       return `Not found: ${err.message}`;
     }
+    if (err.status === 422) {
+      return `Validation error (${err.code}): ${err.message}`;
+    }
     return err.message;
   }
   return err instanceof Error ? err.message : "Unexpected request error.";

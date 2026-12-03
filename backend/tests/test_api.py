@@ -348,7 +348,7 @@ def test_intent_registry_endpoint(client: TestClient) -> None:
         "ask_clarification",
     }
     for item in items:
-        assert set(item.keys()) == {
+        expected_keys = {
             "id",
             "description",
             "params",
@@ -356,3 +356,7 @@ def test_intent_registry_endpoint(client: TestClient) -> None:
             "preconditions",
             "estimatedCost",
         }
+        if item["id"] == "find_related_events":
+            expected_keys.add("optional")
+            assert item["optional"] is True
+        assert set(item.keys()) == expected_keys
