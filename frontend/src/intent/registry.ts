@@ -31,6 +31,7 @@ export interface ActionPrecondition {
 
 export interface ActionResult {
   ok: boolean;
+  code?: string;
   message?: string;
   error?: string;
   data?: unknown;
