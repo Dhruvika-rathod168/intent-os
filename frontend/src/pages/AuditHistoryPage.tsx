@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useLocation } from "react-router-dom";
 import {
   exportAuditRowsRequest,
   fetchAuditRowsRequest,
@@ -133,10 +134,19 @@ function AuditRow({ row }: { row: AuditLogRow }) {
 }
 
 export default function AuditHistoryPage() {
+  const location = useLocation();
   const token = useAuthStore((state) => state.token);
   const hasPermission = useAuthStore((state) => state.hasPermission);
-  const [form, setForm] = useState<FilterForm>(EMPTY_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState<AuditFilters>({ limit: 200 });
+  const [form, setForm] = useState<FilterForm>(() => ({
+    ...EMPTY_FILTERS,
+    workflowId: new URLSearchParams(location.search).get("workflow_id") ?? "",
+  }));
+  const [appliedFilters, setAppliedFilters] = useState<AuditFilters>(() =>
+    auditFilters({
+      ...EMPTY_FILTERS,
+      workflowId: new URLSearchParams(location.search).get("workflow_id") ?? "",
+    })
+  );
   const [rows, setRows] = useState<AuditLogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
@@ -145,6 +155,14 @@ export default function AuditHistoryPage() {
   const [exportFormat, setExportFormat] = useState<ExportFormat>("csv");
 
   const canExport = hasPermission("export_report");
+
+  useEffect(() => {
+    const workflowId =
+      new URLSearchParams(location.search).get("workflow_id") ?? "";
+    const nextForm = { ...EMPTY_FILTERS, workflowId };
+    setForm(nextForm);
+    setAppliedFilters(auditFilters(nextForm));
+  }, [location.search]);
 
   const loadRows = useCallback(async () => {
     if (!token) {

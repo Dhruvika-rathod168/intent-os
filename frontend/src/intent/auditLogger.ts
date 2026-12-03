@@ -8,7 +8,6 @@ import {
   runWorkflow,
   WorkflowEventEmitter,
   type RunWorkflowOptions,
-  type WorkflowEventMap,
   type WorkflowOutcome,
   type WorkflowStep,
   type WorkflowResult,

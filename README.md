@@ -42,3 +42,14 @@ npm run dev
 ```
 Open `http://localhost:5173` in your browser.
 
+After signing in, open the intent bar with `Ctrl+K` (`Cmd+K` on macOS), enter
+a goal, and review the permission-checked workflow before running it. Blocked
+plans offer a safe-prefix run; completed workflows link to their filtered audit
+history.
+
+Run the frontend tests and production build from `frontend/`:
+```powershell
+npm test
+npm run build
+```
+

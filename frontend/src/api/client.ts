@@ -127,6 +127,12 @@ export interface IntentParseResponse {
   missing_params: string[];
 }
 
+export interface IntentParseRequest {
+  utterance: string;
+  currentAppState: IntentAppState;
+  userRole: UserRole;
+}
+
 export interface PlannedIntentStep extends IntentStep {
   stepId: string;
   status: "allowed" | "denied" | "auto_added" | "skipped_redundant";
@@ -344,6 +350,17 @@ export function replanIntentRequest(
   payload: IntentReplanRequest
 ): Promise<IntentParseResponse> {
   return apiRequest<IntentParseResponse>("/intent/replan", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    token,
+  });
+}
+
+export function parseIntentRequest(
+  token: string,
+  payload: IntentParseRequest
+): Promise<IntentParseResponse> {
+  return apiRequest<IntentParseResponse>("/intent/parse", {
     method: "POST",
     body: JSON.stringify(payload),
     token,

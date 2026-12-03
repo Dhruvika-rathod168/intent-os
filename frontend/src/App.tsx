@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { ProtectedRoute } from "./components";
+import IntentCommandBar from "./components/IntentCommandBar";
 import DashboardPage from "./pages/DashboardPage";
 import AuditHistoryPage from "./pages/AuditHistoryPage";
 import LoginPage from "./pages/LoginPage";
@@ -82,6 +83,7 @@ export default function App() {
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <IntentCommandBar />
     </>
   );
 }

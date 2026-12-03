@@ -157,6 +157,20 @@ function createTestStore() {
     reportActionError: null,
     reportActionSuccess: null,
     clarification: null,
+    intentBarOpen: false,
+    utterance: "",
+    phase: "idle",
+    parsedPlan: null,
+    workflow: [],
+    partialExecutablePrefix: [],
+    planBlocked: false,
+    stepStatuses: {},
+    outcome: null,
+    autoRun: false,
+    currentWorkflowId: null,
+    recoveryMessage: null,
+    intentError: null,
+    editingWorkflow: false,
 
     setRouterNavigate: () => {},
     syncRoute: (path) => set({ currentRoute: path }),
@@ -304,6 +318,36 @@ function createTestStore() {
 
     setClarification: (clarification) => set({ clarification }),
     clearClarification: () => set({ clarification: null }),
+    openIntentBar: () => set({ intentBarOpen: true }),
+    closeIntentBar: () => set({ intentBarOpen: false }),
+    setUtterance: (utterance) => set({ utterance }),
+    setIntentPhase: (phase) => set({ phase }),
+    setParsedPlan: (parsedPlan) => set({ parsedPlan }),
+    setWorkflow: (workflow) => set({ workflow }),
+    setPartialExecutablePrefix: (partialExecutablePrefix) =>
+      set({ partialExecutablePrefix }),
+    setPlanBlocked: (planBlocked) => set({ planBlocked }),
+    setStepStatus: (stepId, status) =>
+      set((state) => ({
+        stepStatuses: { ...state.stepStatuses, [stepId]: status },
+      })),
+    setStepStatuses: (stepStatuses) => set({ stepStatuses }),
+    setIntentOutcome: (outcome) => set({ outcome }),
+    setAutoRun: (autoRun) => set({ autoRun }),
+    setCurrentWorkflowId: (currentWorkflowId) => set({ currentWorkflowId }),
+    setRecoveryMessage: (recoveryMessage) => set({ recoveryMessage }),
+    setIntentError: (intentError) => set({ intentError }),
+    setEditingWorkflow: (editingWorkflow) => set({ editingWorkflow }),
+    updateWorkflowStepParams: (stepId, params) =>
+      set((state) => ({
+        workflow: state.workflow.map((step) =>
+          step.stepId === stepId ? { ...step, params: { ...params } } : step
+        ),
+      })),
+    removeWorkflowStep: (stepId) =>
+      set((state) => ({
+        workflow: state.workflow.filter((step) => step.stepId !== stepId),
+      })),
   }));
 }
 

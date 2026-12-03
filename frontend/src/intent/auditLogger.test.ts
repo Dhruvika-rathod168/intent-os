@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
+import type { AuditLogCreate } from "../api/client";
 import {
   getQueuedAuditRowCount,
   runAuditedWorkflow,
@@ -44,7 +45,7 @@ afterEach(() => {
 
 describe("workflow audit logger", () => {
   it("writes planner-denied steps and a workflow summary in one batch", async () => {
-    const batches: unknown[][] = [];
+    const batches: AuditLogCreate[][] = [];
     const workflow = [
       step("export_report", {}, "denied"),
       step("navigate_to", { path: "/transactions" }),
@@ -76,7 +77,7 @@ describe("workflow audit logger", () => {
       },
       verification_result: "not_run",
     });
-    expect(batches[0].find((row) => row.row_type === "workflow_summary)).toMatchObject({
+    expect(batches[0].find((row) => row.row_type === "workflow_summary")).toMatchObject({
       workflow_outcome: "partial",
       total_steps: 2,
     });

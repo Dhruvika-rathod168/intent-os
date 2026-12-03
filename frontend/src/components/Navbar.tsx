@@ -16,6 +16,7 @@ export default function Navbar() {
   const logout = useAuthStore((s) => s.logout);
   const currentRoute = useAppStore((s) => s.currentRoute);
   const navigate = useAppStore((s) => s.navigate);
+  const openIntentBar = useAppStore((s) => s.openIntentBar);
 
   if (!user) return null;
 
@@ -58,6 +59,14 @@ export default function Navbar() {
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            data-testid="open-intent-button"
+            onClick={openIntentBar}
+            className="rounded-md border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-200 outline-none transition hover:bg-sky-500/20 focus-visible:ring-2 focus-visible:ring-sky-400"
+          >
+            Ask intent <span className="text-sky-400">Ctrl+K</span>
+          </button>
           <DemoUserSwitcher />
           <div className="text-right hidden md:block">
             <div className="text-xs font-medium text-slate-200">{user.name}</div>

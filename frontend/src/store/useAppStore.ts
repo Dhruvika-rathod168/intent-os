@@ -21,6 +21,7 @@ import {
   refundTransactionRequest,
 } from "../api/client";
 import { useAuthStore } from "./useAuthStore";
+import type { WorkflowStep } from "../intent/executor";
 
 export const DEFAULT_TRANSACTION_FILTERS: TransactionFilters = {
   status: "",
@@ -32,6 +33,39 @@ export const DEFAULT_TRANSACTION_FILTERS: TransactionFilters = {
   search: "",
   limit: 50,
 };
+
+export type IntentPhase =
+  | "idle"
+  | "understanding"
+  | "planned"
+  | "running"
+  | "clarifying"
+  | "finished"
+  | "error";
+
+export type IntentStepStatus =
+  | "pending"
+  | "running"
+  | "verifying"
+  | "success"
+  | "failed"
+  | "skipped"
+  | "denied"
+  | "already_satisfied";
+
+export interface IntentOutcome {
+  status: "success" | "partial" | "failed" | "cancelled" | "empty-result";
+  summary: string;
+  completed: string[];
+  skipped: string[];
+  denied: string[];
+}
+
+export interface IntentRecoveryMessage {
+  stepId: string;
+  decision: string;
+  reason: string;
+}
 
 let routerNavigateFn: ((path: string) => void) | null = null;
 
@@ -121,6 +155,22 @@ export interface AppState {
   // Intent clarification
   clarification: { question: string; options: string[] } | null;
 
+  // Global intent workflow
+  intentBarOpen: boolean;
+  utterance: string;
+  phase: IntentPhase;
+  parsedPlan: import("../api/client").IntentParseResponse | null;
+  workflow: WorkflowStep[];
+  partialExecutablePrefix: string[];
+  planBlocked: boolean;
+  stepStatuses: Record<string, IntentStepStatus>;
+  outcome: IntentOutcome | null;
+  autoRun: boolean;
+  currentWorkflowId: string | null;
+  recoveryMessage: IntentRecoveryMessage | null;
+  intentError: string | null;
+  editingWorkflow: boolean;
+
   // Navigation sync
   setRouterNavigate: (fn: ((path: string) => void) | null) => void;
   syncRoute: (path: string) => void;
@@ -146,6 +196,27 @@ export interface AppState {
   exportReport: (id: number) => Promise<void>;
   setClarification: (clarification: { question: string; options: string[] } | null) => void;
   clearClarification: () => void;
+  openIntentBar: () => void;
+  closeIntentBar: () => void;
+  setUtterance: (utterance: string) => void;
+  setIntentPhase: (phase: IntentPhase) => void;
+  setParsedPlan: (plan: import("../api/client").IntentParseResponse | null) => void;
+  setWorkflow: (workflow: WorkflowStep[]) => void;
+  setPartialExecutablePrefix: (stepIds: string[]) => void;
+  setPlanBlocked: (blocked: boolean) => void;
+  setStepStatus: (stepId: string, status: IntentStepStatus) => void;
+  setStepStatuses: (statuses: Record<string, IntentStepStatus>) => void;
+  setIntentOutcome: (outcome: IntentOutcome | null) => void;
+  setAutoRun: (enabled: boolean) => void;
+  setCurrentWorkflowId: (workflowId: string | null) => void;
+  setRecoveryMessage: (message: IntentRecoveryMessage | null) => void;
+  setIntentError: (message: string | null) => void;
+  setEditingWorkflow: (editing: boolean) => void;
+  updateWorkflowStepParams: (
+    stepId: string,
+    params: Record<string, unknown>
+  ) => void;
+  removeWorkflowStep: (stepId: string) => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -190,6 +261,21 @@ export const useAppStore = create<AppState>((set, get) => ({
   reportActionSuccess: null,
 
   clarification: null,
+
+  intentBarOpen: false,
+  utterance: "",
+  phase: "idle",
+  parsedPlan: null,
+  workflow: [],
+  partialExecutablePrefix: [],
+  planBlocked: false,
+  stepStatuses: {},
+  outcome: null,
+  autoRun: false,
+  currentWorkflowId: null,
+  recoveryMessage: null,
+  intentError: null,
+  editingWorkflow: false,
 
   setRouterNavigate: (fn) => {
     routerNavigateFn = fn;
@@ -525,6 +611,54 @@ export const useAppStore = create<AppState>((set, get) => ({
   clearClarification: () => {
     set({ clarification: null });
   },
+
+  openIntentBar: () => set({ intentBarOpen: true }),
+
+  closeIntentBar: () => set({ intentBarOpen: false }),
+
+  setUtterance: (utterance) => set({ utterance }),
+
+  setIntentPhase: (phase) => set({ phase }),
+
+  setParsedPlan: (parsedPlan) => set({ parsedPlan }),
+
+  setWorkflow: (workflow) => set({ workflow }),
+
+  setPartialExecutablePrefix: (partialExecutablePrefix) =>
+    set({ partialExecutablePrefix }),
+
+  setPlanBlocked: (planBlocked) => set({ planBlocked }),
+
+  setStepStatus: (stepId, status) =>
+    set((state) => ({
+      stepStatuses: { ...state.stepStatuses, [stepId]: status },
+    })),
+
+  setStepStatuses: (stepStatuses) => set({ stepStatuses }),
+
+  setIntentOutcome: (outcome) => set({ outcome }),
+
+  setAutoRun: (autoRun) => set({ autoRun }),
+
+  setCurrentWorkflowId: (currentWorkflowId) => set({ currentWorkflowId }),
+
+  setRecoveryMessage: (recoveryMessage) => set({ recoveryMessage }),
+
+  setIntentError: (intentError) => set({ intentError }),
+
+  setEditingWorkflow: (editingWorkflow) => set({ editingWorkflow }),
+
+  updateWorkflowStepParams: (stepId, params) =>
+    set((state) => ({
+      workflow: state.workflow.map((step) =>
+        step.stepId === stepId ? { ...step, params: { ...params } } : step
+      ),
+    })),
+
+  removeWorkflowStep: (stepId) =>
+    set((state) => ({
+      workflow: state.workflow.filter((step) => step.stepId !== stepId),
+    })),
 }));
 
 export const appStore = useAppStore;
