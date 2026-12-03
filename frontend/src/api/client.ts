@@ -144,6 +144,56 @@ export interface IntentPlanResponse {
   clarification_question?: string | null;
 }
 
+export type AuditStatus =
+  | "success"
+  | "failed"
+  | "skipped"
+  | "denied"
+  | "cancelled";
+export type AuditRecoveryDecision = "retry" | "replan" | "skip" | "ask" | "abort";
+
+export interface AuditPermissionResult {
+  result: "allowed" | "denied";
+  reason: string;
+}
+
+export interface AuditLogCreate {
+  session_id: string;
+  workflow_id: string;
+  utterance: string;
+  step_id: string | null;
+  action: string | null;
+  params: Record<string, unknown>;
+  status: AuditStatus;
+  permission_result: AuditPermissionResult | null;
+  verification_result: "passed" | "failed" | "not_run";
+  recovery_decision: AuditRecoveryDecision | null;
+  error: Record<string, unknown> | null;
+  duration_ms: number;
+  row_type: "step" | "workflow_summary";
+  workflow_outcome: "success" | "partial" | "failed" | "cancelled" | null;
+  total_steps: number | null;
+}
+
+export interface AuditLogRow extends AuditLogCreate {
+  id: number;
+  user_id: number;
+  role: UserRole;
+  timestamp: string;
+}
+
+export interface AuditFilters {
+  session_id?: string;
+  workflow_id?: string;
+  user_id?: number;
+  status?: AuditStatus;
+  action?: string;
+  date_from?: string;
+  date_to?: string;
+  limit?: number;
+  offset?: number;
+}
+
 export class ApiClientError extends Error {
   status: number;
   code: string;
@@ -240,6 +290,53 @@ export function fetchMeRequest(token: string): Promise<AuthUser> {
 
 export function fetchHealth(): Promise<HealthStatus> {
   return apiRequest<HealthStatus>("/health");
+}
+
+function auditQuery(
+  filters: AuditFilters & { format?: "csv" | "json" }
+): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+export function postAuditBatchRequest(
+  token: string,
+  rows: AuditLogCreate[]
+): Promise<{ created: number }> {
+  return apiRequest<{ created: number }>("/audit", {
+    method: "POST",
+    body: JSON.stringify({ rows }),
+    token,
+  });
+}
+
+export function fetchAuditRowsRequest(
+  token: string,
+  filters: AuditFilters = {}
+): Promise<AuditLogRow[]> {
+  return apiRequest<AuditLogRow[]>(`/audit${auditQuery(filters)}`, { token });
+}
+
+export async function exportAuditRowsRequest(
+  token: string,
+  format: "csv" | "json",
+  filters: AuditFilters = {}
+): Promise<{ blob: Blob; filename: string }> {
+  const response = await fetch(
+    `${API_URL}/audit/export${auditQuery({ ...filters, format })}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  if (!response.ok) throw await parseErrorResponse(response);
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  return {
+    blob: await response.blob(),
+    filename: match?.[1] ?? `audit-log.${format}`,
+  };
 }
 
 export function replanIntentRequest(

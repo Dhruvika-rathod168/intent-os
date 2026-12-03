@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { path: "/transactions", label: "Transactions", testId: "nav-transactions" },
   { path: "/products", label: "Products", testId: "nav-products" },
   { path: "/reports", label: "Reports", testId: "nav-reports" },
+  { path: "/history", label: "Action History", testId: "nav-history" },
 ];
 
 export default function Navbar() {

@@ -144,14 +144,8 @@ function completedSummary(context: StepFailureContext): string {
   return `Completed: ${actions.join(", ")}.`;
 }
 
-function plannedSteps(plan: IntentPlanResponse): WorkflowStep[] {
-  const executableIds = new Set(plan.partial_executable_prefix);
+function plannedWorkflow(plan: IntentPlanResponse): WorkflowStep[] {
   return plan.workflow
-    .filter(
-      (step) =>
-        executableIds.has(step.stepId) &&
-        (step.status === "allowed" || step.status === "auto_added")
-    )
     .map((step) => ({
       stepId: `replan-${step.stepId}`,
       action: step.action,
@@ -161,6 +155,17 @@ function plannedSteps(plan: IntentPlanResponse): WorkflowStep[] {
       requiredPermission: step.requiredPermission,
       allowedRoles: step.allowedRoles,
     }));
+}
+
+function plannedSteps(plan: IntentPlanResponse): WorkflowStep[] {
+  const executableIds = new Set(
+    plan.partial_executable_prefix.map((stepId) => `replan-${stepId}`)
+  );
+  return plannedWorkflow(plan).filter(
+    (step) =>
+      executableIds.has(step.stepId) &&
+      (step.status === "allowed" || step.status === "auto_added")
+  );
 }
 
 function sameFailedStep(
@@ -269,6 +274,7 @@ export function createRecoveryHandler(
         const planned = deps.requestPlan
           ? await deps.requestPlan(planRequest)
           : await planIntentRequest(authenticatedToken(), planRequest);
+        context.emitPlannedSteps(plannedWorkflow(planned));
         const steps = plannedSteps(planned);
 
         if (response.needs_clarification && response.steps.some((step) => step.action === "ask_clarification")) {

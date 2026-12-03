@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class HealthResponse(BaseModel):
@@ -241,3 +241,82 @@ class IntentReplanRequest(BaseModel):
     completedSteps: list[IntentPlanStep] = Field(default_factory=list)
     currentAppState: IntentPlanAppState
     userRole: str
+
+
+class AuditPermissionResult(BaseModel):
+    """Result of validating a step's required permission."""
+
+    result: Literal["allowed", "denied"]
+    reason: str
+
+
+class AuditLogCreate(BaseModel):
+    """Client-supplied audit data; identity and timestamp are server-owned."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: str = Field(min_length=1, max_length=100)
+    workflow_id: str = Field(min_length=1, max_length=100)
+    utterance: str = Field(min_length=1)
+    step_id: str | None = Field(default=None, max_length=100)
+    action: str | None = Field(default=None, max_length=100)
+    params: dict[str, Any] = Field(default_factory=dict)
+    status: Literal["success", "failed", "skipped", "denied", "cancelled"]
+    permission_result: AuditPermissionResult | None = None
+    verification_result: Literal["passed", "failed", "not_run"]
+    recovery_decision: Literal["retry", "replan", "skip", "ask", "abort"] | None = None
+    error: dict[str, Any] | None = None
+    duration_ms: int = Field(ge=0)
+    row_type: Literal["step", "workflow_summary"]
+    workflow_outcome: Literal["success", "partial", "failed", "cancelled"] | None = None
+    total_steps: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def validate_row_type_fields(self) -> "AuditLogCreate":
+        if self.row_type == "step" and (self.step_id is None or self.action is None):
+            raise ValueError("Step audit rows require step_id and action.")
+        if self.row_type == "workflow_summary" and (
+            self.workflow_outcome is None or self.total_steps is None
+        ):
+            raise ValueError(
+                "Workflow summary rows require workflow_outcome and total_steps."
+            )
+        return self
+
+
+class AuditBatchRequest(BaseModel):
+    """A bounded batch of append-only workflow audit rows."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rows: list[AuditLogCreate] = Field(min_length=1, max_length=500)
+
+
+class AuditBatchResponse(BaseModel):
+    created: int
+
+
+class AuditLogOut(BaseModel):
+    """Persisted audit row returned by read and export endpoints."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    session_id: str
+    workflow_id: str
+    user_id: int
+    role: str
+    utterance: str
+    step_id: str | None
+    action: str | None
+    params: dict[str, Any]
+    status: Literal["success", "failed", "skipped", "denied", "cancelled"]
+    permission_result: AuditPermissionResult | None
+    verification_result: Literal["passed", "failed", "not_run"]
+    recovery_decision: Literal["retry", "replan", "skip", "ask", "abort"] | None
+    error: dict[str, Any] | None
+    duration_ms: int
+    row_type: Literal["step", "workflow_summary"]
+    workflow_outcome: Literal["success", "partial", "failed", "cancelled"] | None
+    total_steps: int | None
+    timestamp: datetime

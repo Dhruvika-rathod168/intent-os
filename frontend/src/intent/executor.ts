@@ -59,6 +59,7 @@ export interface StepFailureContext {
     decision: "retry" | "replan" | "skip" | "ask" | "abort",
     reason: string
   ) => void;
+  emitPlannedSteps: (workflow: WorkflowStep[]) => void;
   requestClarification: (
     question: string,
     options: string[]
@@ -67,6 +68,7 @@ export interface StepFailureContext {
 
 export type WorkflowEventMap = {
   workflow_started: { totalSteps: number };
+  planner_steps: { workflow: WorkflowStep[] };
   step_started: { stepId: string; action: string; attempt: number };
   step_verifying: { stepId: string; action: string; attempt: number };
   step_succeeded: {
@@ -89,6 +91,8 @@ export type WorkflowEventMap = {
     decision: "retry" | "replan" | "skip" | "ask" | "abort";
     reason: string;
   };
+  audit_upload_succeeded: { uploadedRows: number };
+  audit_upload_failed: { queuedRows: number; message: string };
   clarification_needed: {
     stepId: string;
     question: string;
@@ -380,6 +384,7 @@ export async function runWorkflow(
   };
 
   emit("workflow_started", { totalSteps: executionQueue.length });
+  emit("planner_steps", { workflow: executionQueue });
 
   let queueIndex = 0;
   while (queueIndex < executionQueue.length) {
@@ -583,6 +588,8 @@ export async function runWorkflow(
               decision,
               reason,
             }),
+          emitPlannedSteps: (plannedWorkflow) =>
+            emit("planner_steps", { workflow: plannedWorkflow }),
           requestClarification: async (question, optionsList) => {
             const response = await waitForClarification(
               {
