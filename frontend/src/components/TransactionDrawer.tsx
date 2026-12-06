@@ -29,18 +29,18 @@ export default function TransactionDrawer() {
       : "Issue full refund";
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
+    <div className="drawer-overlay fixed inset-0 z-50 flex justify-end">
       <aside
         data-testid="transaction-drawer"
         aria-label="Transaction details"
-        className="w-full max-w-xl h-full overflow-y-auto bg-slate-900 border-l border-slate-800 p-6 space-y-6 shadow-2xl"
+        className="transaction-drawer w-full max-w-xl h-full overflow-y-auto p-6 space-y-6"
       >
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-center justify-between border-b border-border pb-4">
           <div>
-            <h2 className="text-lg font-semibold text-white">
+            <h2 className="text-lg font-semibold text-text">
               Transaction {selectedTransaction ? `#${selectedTransaction.id}` : ""}
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted-text">
               Payment record, lifecycle events, and failure analysis
             </p>
           </div>
@@ -48,14 +48,14 @@ export default function TransactionDrawer() {
             type="button"
             data-testid="close-drawer"
             onClick={closeDrawer}
-            className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 cursor-pointer"
+            className="ui-button px-3 py-1.5 text-xs"
           >
             Close
           </button>
         </div>
 
         {drawerLoading && (
-          <div className="rounded-lg border border-slate-800 bg-slate-950 p-4 text-sm text-slate-300">
+          <div className="rounded-lg border border-border bg-surface p-4 text-sm text-muted-text">
             Loading transaction details...
           </div>
         )}
@@ -63,7 +63,7 @@ export default function TransactionDrawer() {
         {drawerError && (
           <div
             role="alert"
-            className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200"
+            className="rounded-lg border border-danger bg-danger-soft p-4 text-xs text-danger-text"
           >
             {drawerError}
           </div>
@@ -71,54 +71,54 @@ export default function TransactionDrawer() {
 
         {selectedTransaction && (
           <>
-            <section className="rounded-lg border border-slate-800 bg-slate-950 p-4 space-y-3">
+            <section className="rounded-lg border border-border bg-surface p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-white">
+                <span className="text-sm font-semibold text-text">
                   {selectedTransaction.customer}
                 </span>
                 <StatusBadge status={selectedTransaction.status} />
               </div>
               <dl className="grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <dt className="text-slate-400">Merchant</dt>
-                  <dd className="text-slate-100 font-medium">
+                  <dt className="text-muted-text">Merchant</dt>
+                  <dd className="text-text font-medium">
                     {selectedTransaction.merchant}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Amount</dt>
-                  <dd className="text-slate-100 font-medium">
+                  <dt className="text-muted-text">Amount</dt>
+                  <dd className="text-text font-medium">
                     {selectedTransaction.amount.toFixed(2)}{" "}
                     {selectedTransaction.currency}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Failure Code</dt>
-                  <dd className="font-mono text-slate-200">
+                  <dt className="text-muted-text">Failure Code</dt>
+                  <dd className="font-mono text-text">
                     {selectedTransaction.failure_code ?? "—"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Created At</dt>
-                  <dd className="text-slate-200">
+                  <dt className="text-muted-text">Created At</dt>
+                  <dd className="text-text">
                     {new Date(selectedTransaction.created_at).toLocaleString()}
                   </dd>
                 </div>
               </dl>
 
-              <div className="pt-2 flex items-center justify-between gap-3 border-t border-slate-800">
+              <div className="pt-2 flex items-center justify-between gap-3 border-t border-border">
                 <button
                   type="button"
                   data-testid="refund-transaction-button"
                   disabled={refundDisabled}
                   title={refundTooltip}
                   onClick={() => void refundTransaction(selectedTransaction.id)}
-                  className="rounded-md bg-rose-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="ui-button ui-button-danger px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {refundLoading ? "Refunding..." : "Refund Transaction"}
                 </button>
                 {!canRefund && (
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-muted-text">
                     Requires permission: refund_transaction
                   </span>
                 )}
@@ -127,7 +127,7 @@ export default function TransactionDrawer() {
               {refundError && (
                 <div
                   role="alert"
-                  className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+                  className="rounded-md border border-danger bg-danger-soft px-3 py-2 text-xs text-danger-text"
                 >
                   {refundError}
                 </div>
@@ -137,7 +137,7 @@ export default function TransactionDrawer() {
             {drawerEventsError && (
               <div
                 role="alert"
-                className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200"
+                className="rounded-lg border border-warning bg-warning-soft p-4 text-xs text-warning-text"
               >
                 {drawerEventsError}
               </div>
@@ -146,26 +146,26 @@ export default function TransactionDrawer() {
             {transactionRootCause && (
               <section
                 data-testid="drawer-root-cause"
-                className="rounded-lg border border-slate-800 bg-slate-950 p-4 space-y-2.5"
+                className="rounded-lg border border-border bg-surface p-4 space-y-2.5"
               >
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-accent-text">
                   Root Cause Analysis
                 </h3>
-                <p className="text-sm text-white font-medium">
+                <p className="text-sm text-text font-medium">
                   {transactionRootCause.cause}
                 </p>
                 <div className="space-y-1">
-                  <div className="text-[11px] uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] uppercase tracking-wider text-muted-text">
                     Evidence
                   </div>
-                  <ul className="space-y-1 text-xs text-slate-300 list-disc pl-4">
+                  <ul className="space-y-1 text-xs text-muted-text list-disc pl-4">
                     {transactionRootCause.evidence.map((line, index) => (
                       <li key={index}>{line}</li>
                     ))}
                   </ul>
                 </div>
-                <div className="rounded-md bg-slate-900 border border-slate-800 p-2.5 text-xs text-slate-200">
-                  <span className="font-semibold text-emerald-300">
+                <div className="rounded-md bg-surface border border-border p-2.5 text-xs text-text">
+                  <span className="font-semibold text-success-text">
                     Suggested resolution:{" "}
                   </span>
                   {transactionRootCause.suggested_resolution}
@@ -176,27 +176,27 @@ export default function TransactionDrawer() {
             {!drawerEventsError && (
               <section
                 data-testid="drawer-events-list"
-                className="rounded-lg border border-slate-800 bg-slate-950 p-4 space-y-3"
+                className="rounded-lg border border-border bg-surface p-4 space-y-3"
               >
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-text">
                   Lifecycle Events ({transactionEvents.length})
                 </h3>
                 {transactionEvents.length === 0 ? (
-                  <p className="text-xs text-slate-400">No events recorded.</p>
+                  <p className="text-xs text-muted-text">No events recorded.</p>
                 ) : (
                   <ol className="space-y-2.5">
                     {transactionEvents.map((ev) => (
                       <li
                         key={ev.id}
-                        className="rounded-md border border-slate-800 bg-slate-900 px-3 py-2 text-xs space-y-1"
+                        className="rounded-md border border-border bg-surface px-3 py-2 text-xs space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-sky-300">{ev.type}</span>
-                          <span className="text-[11px] text-slate-400">
+                          <span className="font-mono text-accent-text">{ev.type}</span>
+                          <span className="text-[11px] text-muted-text">
                             {new Date(ev.timestamp).toLocaleString()}
                           </span>
                         </div>
-                        <p className="text-slate-200">{ev.message}</p>
+                        <p className="text-text">{ev.message}</p>
                       </li>
                     ))}
                   </ol>

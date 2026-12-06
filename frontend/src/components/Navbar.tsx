@@ -26,62 +26,58 @@ export default function Navbar() {
   };
 
   return (
-    <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur">
-      <div className="max-w-6xl mx-auto px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="flex items-center gap-3">
-            <span className="text-lg font-semibold tracking-tight text-white">
-              WebIntentOS
-            </span>
-            <RoleBadge role={user.role} />
-          </div>
-
-          <nav aria-label="Main navigation" className="flex items-center gap-1">
-            {NAV_ITEMS.map((item) => {
-              const active = currentRoute === item.path;
-              return (
-                <button
-                  key={item.path}
-                  type="button"
-                  data-testid={item.testId}
-                  onClick={() => navigate(item.path)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? "bg-sky-500/15 text-sky-300 border border-sky-500/30"
-                      : "text-slate-300 hover:bg-slate-800 hover:text-white border border-transparent"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
+    <aside className="app-sidebar">
+      <header className="sidebar-brand">
+        <span aria-hidden="true" className="brand-mark">W</span>
+        <div className="min-w-0 flex-1">
+          <div className="whitespace-nowrap text-sm font-semibold tracking-tight text-text">WebIntentOS</div>
+          <div className="text-[10px] text-muted-text">Intent workspace</div>
         </div>
+        <RoleBadge role={user.role} />
+      </header>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            data-testid="open-intent-button"
-            onClick={openIntentBar}
-            className="rounded-md border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-200 outline-none transition hover:bg-sky-500/20 focus-visible:ring-2 focus-visible:ring-sky-400"
-          >
-            Ask intent <span className="text-sky-400">Ctrl+K</span>
-          </button>
-          <DemoUserSwitcher />
-          <div className="text-right hidden md:block">
-            <div className="text-xs font-medium text-slate-200">{user.name}</div>
-            <div className="text-[11px] text-slate-400">{user.email}</div>
-          </div>
-          <button
-            type="button"
-            data-testid="logout-button"
-            onClick={handleLogout}
-            className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            Sign out
-          </button>
+      <nav aria-label="Main navigation" className="flex flex-col gap-1">
+        {NAV_ITEMS.map((item) => {
+          const active = currentRoute === item.path;
+          return (
+            <button
+              key={item.path}
+              type="button"
+              data-testid={item.testId}
+              aria-current={active ? "page" : undefined}
+              onClick={() => navigate(item.path)}
+              className="app-nav-item"
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="app-sidebar-footer">
+        <button
+          type="button"
+          data-testid="open-intent-button"
+          onClick={openIntentBar}
+          className="ui-button ui-button-primary app-ask-button"
+        >
+          <span>Ask intent</span>
+          <span className="text-[10px] opacity-75">Ctrl+K</span>
+        </button>
+        <DemoUserSwitcher />
+        <div className="app-user-block">
+          <div className="truncate text-xs font-medium text-text">{user.name}</div>
+          <div className="truncate text-[10px] text-muted-text">{user.email}</div>
         </div>
+        <button
+          type="button"
+          data-testid="logout-button"
+          onClick={handleLogout}
+          className="ui-button app-logout-button"
+        >
+          Sign out
+        </button>
       </div>
-    </header>
+    </aside>
   );
 }

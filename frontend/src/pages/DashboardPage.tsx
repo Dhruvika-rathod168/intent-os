@@ -45,12 +45,12 @@ export default function DashboardPage() {
 
   return (
     <AppShell>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="page-heading">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-white">
+          <h1 className="page-title">
             Payments Dashboard
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="page-description">
             Overview of recent transaction health and failed payments
           </p>
         </div>
@@ -64,7 +64,7 @@ export default function DashboardPage() {
               : "Requires permission: filter_advanced"
           }
           onClick={handleViewAllFailed}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          className="ui-button px-3 py-2 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
         >
           View All Failed
         </button>
@@ -74,7 +74,7 @@ export default function DashboardPage() {
         <div
           role="alert"
           data-testid="dashboard-error"
-          className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+          className="rounded-lg border border-danger bg-danger-soft px-4 py-3 text-xs text-danger-text"
         >
           {error}
         </div>
@@ -83,7 +83,7 @@ export default function DashboardPage() {
       {loading ? (
         <div
           data-testid="dashboard-loading"
-          className="rounded-xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400"
+          className="ui-card p-8 text-center text-sm text-muted-text"
         >
           Loading dashboard summary...
         </div>
@@ -92,48 +92,48 @@ export default function DashboardPage() {
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div
               data-testid="dashboard-card-total"
-              className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-1"
+              className="ui-card metric-card space-y-1"
             >
-              <div className="text-xs text-slate-400">Total Transactions</div>
-              <div className="text-2xl font-semibold text-white">
+              <div className="text-xs text-muted-text">Total Transactions</div>
+              <div className="text-2xl font-semibold text-text">
                 {totalCount}
               </div>
             </div>
             <div
               data-testid="dashboard-card-failed"
-              className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-1"
+              className="ui-card metric-card metric-card-danger space-y-1"
             >
-              <div className="text-xs text-slate-400">Failed Transactions</div>
-              <div className="text-2xl font-semibold text-rose-400">
+              <div className="text-xs text-muted-text">Failed Transactions</div>
+              <div className="text-2xl font-semibold text-danger-text">
                 {failedCount}
               </div>
             </div>
             <div
               data-testid="dashboard-card-success-rate"
-              className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-1"
+              className="ui-card metric-card metric-card-success space-y-1"
             >
-              <div className="text-xs text-slate-400">Success Rate</div>
-              <div className="text-2xl font-semibold text-emerald-400">
+              <div className="text-xs text-muted-text">Success Rate</div>
+              <div className="text-2xl font-semibold text-success-text">
                 {successRate}%
               </div>
             </div>
             <div
               data-testid="dashboard-card-today-failures"
-              className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-1"
+              className="ui-card metric-card metric-card-warning space-y-1"
             >
-              <div className="text-xs text-slate-400">Today&apos;s Failures</div>
-              <div className="text-2xl font-semibold text-amber-300">
+              <div className="text-xs text-muted-text">Today&apos;s Failures</div>
+              <div className="text-2xl font-semibold text-warning-text">
                 {todayFailures}
               </div>
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-800 bg-slate-900 overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">
+          <section className="ui-card overflow-hidden">
+            <div className="surface-panel-header px-4 py-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-text">
                 Recent Failed Transactions
               </h2>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-muted-text">
                 Showing {recentFailed.length} of {failedCount}
               </span>
             </div>
@@ -141,33 +141,33 @@ export default function DashboardPage() {
             {recentFailed.length === 0 ? (
               <div
                 data-testid="dashboard-empty"
-                className="p-8 text-center text-sm text-slate-400"
+                className="p-8 text-center text-sm text-muted-text"
               >
                 No failed transactions found.
               </div>
             ) : (
-              <div className="divide-y divide-slate-800">
+              <div className="divide-y divide-border">
                 {recentFailed.map((tx) => (
                   <button
                     key={tx.id}
                     type="button"
                     data-testid={`dashboard-failed-row-${tx.id}`}
                     onClick={() => handleInspectFailed(tx.id)}
-                    className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-slate-800/60 transition-colors cursor-pointer"
+                    className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left transition-colors cursor-pointer"
                   >
                     <div className="space-y-0.5">
-                      <div className="text-sm font-medium text-white">
+                      <div className="text-sm font-medium text-text">
                         #{tx.id} · {tx.customer}
                       </div>
-                      <div className="text-xs text-slate-400">
+                      <div className="text-xs text-muted-text">
                         {tx.merchant} ·{" "}
-                        <span className="font-mono text-rose-300">
+                        <span className="font-mono text-danger-text">
                           {tx.failure_code ?? "FAILED"}
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-medium text-slate-200">
+                      <span className="text-sm font-medium text-text">
                         {tx.amount.toFixed(2)} {tx.currency}
                       </span>
                       <StatusBadge status={tx.status} />

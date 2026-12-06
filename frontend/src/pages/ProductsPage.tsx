@@ -38,18 +38,18 @@ export default function ProductsPage() {
 
   return (
     <AppShell>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="page-heading">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-white">
+          <h1 className="page-title">
             Products
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="page-description">
             Select 2 to 4 products to inspect them side by side
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-muted-text">
             {selectedProductIds.length} selected
           </span>
           <button
@@ -57,7 +57,7 @@ export default function ProductsPage() {
             data-testid="clear-product-selection"
             disabled={selectedProductIds.length === 0}
             onClick={() => selectProducts([])}
-            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
+            className="ui-button px-3 py-2 text-xs disabled:opacity-40"
           >
             Clear
           </button>
@@ -67,7 +67,7 @@ export default function ProductsPage() {
             disabled={compareDisabled}
             title={compareTooltip}
             onClick={() => void openComparison()}
-            className="rounded-md bg-sky-500 px-3.5 py-1.5 text-xs font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="ui-button ui-button-primary px-3.5 py-2 text-xs disabled:opacity-40"
           >
             {comparisonLoading ? "Comparing..." : "Compare Selected"}
           </button>
@@ -78,7 +78,7 @@ export default function ProductsPage() {
         <div
           role="alert"
           data-testid="products-error"
-          className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+          className="rounded-lg border border-danger bg-danger-soft px-4 py-3 text-xs text-danger-text"
         >
           {error}
         </div>
@@ -88,7 +88,7 @@ export default function ProductsPage() {
         <div
           role="alert"
           data-testid="comparison-error"
-          className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+          className="rounded-lg border border-danger bg-danger-soft px-4 py-3 text-xs text-danger-text"
         >
           {comparisonError}
         </div>
@@ -97,56 +97,56 @@ export default function ProductsPage() {
       {comparisonOpen && (
         <section
           data-testid="comparison-view"
-          className="rounded-xl border border-sky-500/30 bg-slate-900 p-5 space-y-4"
+          className="ui-card border-accent p-5 space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-text">
               Product Comparison
             </h2>
             <button
               type="button"
               data-testid="close-comparison"
               onClick={closeComparison}
-              className="rounded-md border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
+              className="ui-button px-3 py-1.5 text-xs"
             >
               Close Comparison
             </button>
           </div>
 
           {comparisonLoading ? (
-            <div className="text-xs text-slate-400">Loading comparison...</div>
+            <div className="text-xs text-muted-text">Loading comparison...</div>
           ) : comparisonResult ? (
             <div className="overflow-x-auto">
               <table
                 data-testid="comparison-table"
-                className="w-full text-left text-xs border-collapse"
+                className="ui-table border-collapse text-xs"
               >
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-300">
-                    <th className="py-2.5 pr-4 text-slate-400">Attribute</th>
+                  <tr className="border-b border-border text-muted-text">
+                    <th className="py-2.5 pr-4 text-muted-text">Attribute</th>
                     {comparisonResult.products.map((product) => (
-                      <th key={product.id} className="py-2.5 px-4 font-semibold text-white">
+                      <th key={product.id} className="py-2.5 px-4 font-semibold text-text">
                         {product.name}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-border">
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-400">Category</td>
+                    <td className="py-2.5 pr-4 text-muted-text">Category</td>
                     {comparisonResult.products.map((p) => (
-                      <td key={p.id} className="py-2.5 px-4 text-slate-200">
+                      <td key={p.id} className="py-2.5 px-4 text-text">
                         {p.category}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-400">Price</td>
+                    <td className="py-2.5 pr-4 text-muted-text">Price</td>
                     {comparisonResult.products.map((p) => (
-                      <td key={p.id} className="py-2.5 px-4 text-slate-200">
+                      <td key={p.id} className="py-2.5 px-4 text-text">
                         ${p.price.toFixed(2)}{" "}
                         {p.id === comparisonResult.lowest_price_id && (
-                          <span className="ml-1 text-[10px] text-emerald-300 font-semibold">
+                          <span className="ml-1 text-[10px] text-success-text font-semibold">
                             (Lowest)
                           </span>
                         )}
@@ -154,12 +154,12 @@ export default function ProductsPage() {
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-400">Rating</td>
+                    <td className="py-2.5 pr-4 text-muted-text">Rating</td>
                     {comparisonResult.products.map((p) => (
-                      <td key={p.id} className="py-2.5 px-4 text-slate-200">
+                      <td key={p.id} className="py-2.5 px-4 text-text">
                         {p.rating.toFixed(1)} / 5{" "}
                         {p.id === comparisonResult.highest_rated_id && (
-                          <span className="ml-1 text-[10px] text-sky-300 font-semibold">
+                          <span className="ml-1 text-[10px] text-accent-text font-semibold">
                             (Top Rated)
                           </span>
                         )}
@@ -167,19 +167,19 @@ export default function ProductsPage() {
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-400">Stock</td>
+                    <td className="py-2.5 pr-4 text-muted-text">Stock</td>
                     {comparisonResult.products.map((p) => (
-                      <td key={p.id} className="py-2.5 px-4 text-slate-200">
+                      <td key={p.id} className="py-2.5 px-4 text-text">
                         {p.stock} units
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-400 align-top">
+                    <td className="py-2.5 pr-4 text-muted-text align-top">
                       Features
                     </td>
                     {comparisonResult.products.map((p) => (
-                      <td key={p.id} className="py-2.5 px-4 text-slate-300">
+                      <td key={p.id} className="py-2.5 px-4 text-muted-text">
                         <ul className="list-disc pl-4 space-y-0.5">
                           {(Array.isArray(p.features)
                             ? p.features
@@ -201,14 +201,14 @@ export default function ProductsPage() {
       {loading ? (
         <div
           data-testid="products-loading"
-          className="rounded-xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400"
+          className="ui-card p-8 text-center text-sm text-muted-text"
         >
           Loading products...
         </div>
       ) : products.length === 0 ? (
         <div
           data-testid="products-empty"
-          className="rounded-xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400"
+          className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted-text"
         >
           No products available.
         </div>
@@ -223,35 +223,35 @@ export default function ProductsPage() {
               <div
                 key={product.id}
                 data-testid={`product-card-${product.id}`}
-                className={`rounded-xl border p-4 space-y-3 transition-colors ${
+                className={`ui-card p-4 space-y-3 transition-colors ${
                   checked
-                    ? "border-sky-500/60 bg-sky-500/5"
-                    : "border-slate-800 bg-slate-900"
+                    ? "border-accent bg-accent-soft"
+                    : ""
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-[11px] uppercase tracking-wider text-sky-400">
+                    <div className="text-[11px] uppercase tracking-wider text-accent-text">
                       {product.category}
                     </div>
-                    <h2 className="text-sm font-semibold text-white">
+                    <h2 className="text-sm font-semibold text-text">
                       {product.name}
                     </h2>
                   </div>
-                  <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs text-muted-text cursor-pointer">
                     <input
                       type="checkbox"
                       data-testid={`product-checkbox-${product.id}`}
                       checked={checked}
                       onChange={() => toggleProductSelection(product.id)}
-                      className="rounded border-slate-600 bg-slate-950 text-sky-500"
+                      className="rounded border-border bg-surface text-accent-text"
                     />
                     Compare
                   </label>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-300">
-                  <span className="text-base font-semibold text-white">
+                <div className="flex items-center justify-between text-xs text-muted-text">
+                  <span className="text-base font-semibold text-text">
                     ${product.price.toFixed(2)}
                   </span>
                   <span>
@@ -259,7 +259,7 @@ export default function ProductsPage() {
                   </span>
                 </div>
 
-                <ul className="space-y-1 text-xs text-slate-400 list-disc pl-4">
+                <ul className="space-y-1 text-xs text-muted-text list-disc pl-4">
                   {featureList.map((feature, idx) => (
                     <li key={idx}>{String(feature)}</li>
                   ))}

@@ -5,7 +5,7 @@ import { useAppStore } from "../store/useAppStore";
 
 const ROLES: UserRole[] = ["viewer", "analyst", "admin"];
 const PANEL_CONTROL =
-  "rounded-md border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-200 outline-none transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-50";
+  "ui-button px-2.5 py-2 text-xs outline-none transition focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function DemoModePanel() {
   const user = useAuthStore((state) => state.user);
@@ -51,28 +51,28 @@ export default function DemoModePanel() {
   };
 
   return (
-    <div className="fixed bottom-4 left-4 z-40">
+    <div className="demo-mode-anchor">
       {open && (
         <section
           id="demo-mode-controls"
           aria-label="Demo Mode controls"
           data-testid="demo-mode-panel"
-          className="mb-3 max-h-[min(70vh,38rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-slate-700 bg-slate-950/95 p-4 text-slate-100 shadow-2xl shadow-black/50 backdrop-blur"
+          className="demo-mode-panel mb-3 p-4 text-text"
         >
           <header className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-white">Demo Mode</h2>
-              <p className="mt-1 text-[11px] text-slate-400">
+              <h2 className="text-sm font-semibold text-text">Demo Mode</h2>
+              <p className="mt-1 text-[11px] text-muted-text">
                 Configure role and workflow behavior for this session.
               </p>
             </div>
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] capitalize text-emerald-200">
+            <span className={`ui-badge ui-badge-${user.role} px-2 py-1 text-[10px] capitalize`}>
               {user.role}
             </span>
           </header>
 
           <section aria-label="Demo role" className="space-y-2">
-            <h3 className="text-xs font-medium text-slate-300">Switch demo role</h3>
+            <h3 className="text-xs font-medium text-muted-text">Switch demo role</h3>
             <div className="grid grid-cols-3 gap-2">
               {ROLES.map((nextRole) => (
                 <button
@@ -84,7 +84,7 @@ export default function DemoModePanel() {
                   onClick={() => void chooseRole(nextRole)}
                   className={`${PANEL_CONTROL} capitalize ${
                     user.role === nextRole
-                      ? "border-sky-500/60 bg-sky-500/10 text-sky-200"
+                      ? "demo-role-active"
                       : ""
                   }`}
                 >
@@ -92,55 +92,55 @@ export default function DemoModePanel() {
                 </button>
               ))}
             </div>
-            {roleError && <p role="alert" className="text-xs text-rose-300">{roleError}</p>}
+            {roleError && <p role="alert" className="text-xs text-danger-text">{roleError}</p>}
           </section>
 
-          <div className="my-4 border-t border-slate-800" />
+          <div className="my-4 border-t border-border" />
 
           <div className="space-y-3">
-            <label className="flex items-center justify-between gap-3 text-xs text-slate-300">
+            <label className="flex items-center justify-between gap-3 text-xs text-muted-text">
               <span>Force API failure</span>
               <input
                 type="checkbox"
                 data-testid="demo-force-api-failure"
                 checked={forceApiFailure}
                 onChange={(event) => setForceApiFailure(event.target.checked)}
-                className="h-4 w-4 accent-sky-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+                className="h-4 w-4 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
               />
             </label>
-            <label className="flex items-center justify-between gap-3 text-xs text-slate-300">
+            <label className="flex items-center justify-between gap-3 text-xs text-muted-text">
               <span>Force verification failure</span>
               <input
                 type="checkbox"
                 data-testid="demo-force-verify-failure"
                 checked={forceVerifyFailure}
                 onChange={(event) => setForceVerifyFailure(event.target.checked)}
-                className="h-4 w-4 accent-sky-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+                className="h-4 w-4 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
               />
             </label>
-            <label className="flex items-center justify-between gap-3 text-xs text-slate-300">
+            <label className="flex items-center justify-between gap-3 text-xs text-muted-text">
               <span>Auto-run permitted plans</span>
               <input
                 type="checkbox"
                 data-testid="demo-auto-run"
                 checked={autoRun}
                 onChange={(event) => setAutoRun(event.target.checked)}
-                className="h-4 w-4 accent-sky-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+                className="h-4 w-4 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
               />
             </label>
-            <label className="flex items-center justify-between gap-3 text-xs text-slate-300">
+            <label className="flex items-center justify-between gap-3 text-xs text-muted-text">
               <span>Force fallback parser</span>
               <input
                 type="checkbox"
                 data-testid="demo-force-fallback-parser"
                 checked={forceFallback}
                 onChange={(event) => setForceFallback(event.target.checked)}
-                className="h-4 w-4 accent-sky-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+                className="h-4 w-4 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
               />
             </label>
           </div>
 
-          <label className="mt-4 block space-y-2 text-xs text-slate-300">
+          <label className="mt-4 block space-y-2 text-xs text-muted-text">
             <span className="flex items-center justify-between gap-2">
               <span>Slow-motion step delay</span>
               <output data-testid="demo-step-delay-value">{stepDelayMs} ms</output>
@@ -154,15 +154,15 @@ export default function DemoModePanel() {
               step={100}
               value={stepDelayMs}
               onChange={(event) => setStepDelay(Number(event.target.value))}
-              className="w-full accent-sky-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+              className="w-full accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
             />
-            <span className="flex justify-between text-[10px] text-slate-500">
+            <span className="flex justify-between text-[10px] text-muted-text">
               <span>0 ms</span>
               <span>1500 ms</span>
             </span>
           </label>
 
-          <div className="mt-4 border-t border-slate-800 pt-4">
+          <div className="mt-4 border-t border-border pt-4">
             <button
               type="button"
               data-testid="demo-reset-data"
@@ -173,22 +173,22 @@ export default function DemoModePanel() {
                   : "Switch to the admin role to reset demo data"
               }
               onClick={() => void resetDemoData()}
-              className="w-full rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-200 outline-none transition hover:bg-rose-500/20 focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:opacity-40"
+              className="ui-button ui-button-danger w-full px-3 py-2 text-xs font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-40"
             >
               {resetLoading ? "Resetting demo data..." : "Reset demo data"}
             </button>
             {user.role !== "admin" && (
-              <p className="mt-2 text-[11px] text-slate-500">
+              <p className="mt-2 text-[11px] text-muted-text">
                 Admin role required to reset demo data.
               </p>
             )}
             {resetError && (
-              <p role="alert" data-testid="demo-reset-error" className="mt-2 text-xs text-rose-300">
+              <p role="alert" data-testid="demo-reset-error" className="mt-2 text-xs text-danger-text">
                 {resetError}
               </p>
             )}
             {resetSuccess && (
-              <p role="status" data-testid="demo-reset-success" className="mt-2 text-xs text-emerald-300">
+              <p role="status" data-testid="demo-reset-success" className="mt-2 text-xs text-success-text">
                 {resetSuccess}
               </p>
             )}
@@ -205,7 +205,7 @@ export default function DemoModePanel() {
         aria-expanded={open}
         aria-controls={open ? "demo-mode-controls" : undefined}
         onClick={() => setOpen(!open)}
-        className="rounded-full border border-slate-600 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-100 shadow-lg outline-none transition hover:border-sky-500/60 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-sky-400"
+        className="ui-button demo-mode-toggle px-4 py-2 text-xs font-semibold text-text outline-none transition hover:border-accent hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus"
       >
         {open ? "Close Demo Mode" : "Demo Mode"}
       </button>

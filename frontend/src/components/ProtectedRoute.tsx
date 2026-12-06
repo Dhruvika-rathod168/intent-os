@@ -13,7 +13,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   if (isHydrating) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-300 text-sm">
+      <div className="min-h-screen flex items-center justify-center bg-background text-text text-sm">
         Verifying session...
       </div>
     );

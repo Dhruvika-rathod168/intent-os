@@ -39,27 +39,27 @@ export default function ReportsPage() {
   return (
     <AppShell>
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-white">
+        <h1 className="page-title">
           Reports
         </h1>
-        <p className="text-xs text-slate-400">
+        <p className="page-description">
           View generated analytics reports, create new summaries, and export CSV files
         </p>
       </div>
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3">
-        <h2 className="text-sm font-semibold text-white">Generate Report</h2>
+      <section className="ui-card p-4 space-y-3">
+        <h2 className="text-sm font-semibold text-text">Generate Report</h2>
         <form
           onSubmit={handleGenerate}
           className="flex flex-wrap items-end gap-3"
         >
           <label className="space-y-1 text-xs">
-            <span className="text-slate-400 block">Period</span>
+            <span className="text-muted-text block">Period</span>
             <select
               data-testid="report-period-select"
               value={reportDraft.period}
               onChange={(e) => setReportDraft({ period: e.target.value })}
-              className="rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100"
+              className="ui-control px-3 py-2 text-xs"
             >
               <option value="last_7_days">Last 7 days</option>
               <option value="last_30_days">Last 30 days</option>
@@ -68,12 +68,12 @@ export default function ReportsPage() {
           </label>
 
           <label className="space-y-1 text-xs">
-            <span className="text-slate-400 block">Report Type</span>
+            <span className="text-muted-text block">Report Type</span>
             <select
               data-testid="report-type-select"
               value={reportDraft.type}
               onChange={(e) => setReportDraft({ type: e.target.value })}
-              className="rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100"
+              className="ui-control px-3 py-2 text-xs"
             >
               <option value="summary">Summary</option>
               <option value="failures">Failures</option>
@@ -90,12 +90,12 @@ export default function ReportsPage() {
                 ? "Generate a new analytics report"
                 : "Requires permission: create_report"
             }
-            className="rounded-md bg-sky-500 px-4 py-1.5 text-xs font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="ui-button ui-button-primary px-4 py-2 text-xs disabled:opacity-40"
           >
             {actionLoading ? "Working..." : "Generate Report"}
           </button>
           {!canCreateReport && (
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-muted-text">
               Requires permission: create_report
             </span>
           )}
@@ -105,7 +105,7 @@ export default function ReportsPage() {
           <div
             role="alert"
             data-testid="reports-action-error"
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+            className="rounded-md border border-danger bg-danger-soft px-3 py-2 text-xs text-danger-text"
           >
             {actionError}
           </div>
@@ -113,7 +113,7 @@ export default function ReportsPage() {
         {actionSuccess && (
           <div
             data-testid="reports-action-success"
-            className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
+            className="rounded-md border border-success bg-success-soft px-3 py-2 text-xs text-success-text"
           >
             {actionSuccess}
           </div>
@@ -124,7 +124,7 @@ export default function ReportsPage() {
         <div
           role="alert"
           data-testid="reports-error"
-          className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+          className="rounded-lg border border-danger bg-danger-soft px-4 py-3 text-xs text-danger-text"
         >
           {error}
         </div>
@@ -133,20 +133,20 @@ export default function ReportsPage() {
       {loading ? (
         <div
           data-testid="reports-loading"
-          className="rounded-xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400"
+          className="ui-card p-8 text-center text-sm text-muted-text"
         >
           Loading reports...
         </div>
       ) : reports.length === 0 ? (
         <div
           data-testid="reports-empty"
-          className="rounded-xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400"
+          className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted-text"
         >
           No reports available to display.
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <section className="lg:col-span-2 rounded-xl border border-slate-800 bg-slate-900 divide-y divide-slate-800 overflow-hidden">
+          <section className="ui-card lg:col-span-2 divide-y divide-border overflow-hidden">
             {reports.map((report) => {
               const isActive = activeReport?.id === report.id;
               return (
@@ -155,14 +155,14 @@ export default function ReportsPage() {
                   data-testid={`report-row-${report.id}`}
                   onClick={() => setActiveReport(report.id)}
                   className={`p-4 flex flex-wrap items-center justify-between gap-3 cursor-pointer transition-colors ${
-                    isActive ? "bg-sky-500/10" : "hover:bg-slate-800/60"
+                    isActive ? "bg-accent-soft" : "hover:bg-surface-hover"
                   }`}
                 >
                   <div className="space-y-0.5">
-                    <div className="text-sm font-medium text-white">
+                    <div className="text-sm font-medium text-text">
                       {report.name}
                     </div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-muted-text">
                       Period: {report.period} · Created{" "}
                       {new Date(report.created_at).toLocaleString()}
                     </div>
@@ -180,7 +180,7 @@ export default function ReportsPage() {
                       e.stopPropagation();
                       void exportReport(report.id);
                     }}
-                    className="rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="ui-button px-3 py-1.5 text-xs disabled:opacity-40"
                   >
                     Export CSV
                   </button>
@@ -190,9 +190,9 @@ export default function ReportsPage() {
           </section>
 
           {activeReport && (
-            <aside className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+            <aside className="ui-card p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-white">
+                <h2 className="text-sm font-semibold text-text">
                   Report #{activeReport.id} Data
                 </h2>
                 <button
@@ -205,12 +205,12 @@ export default function ReportsPage() {
                       : "Requires permission: export_report"
                   }
                   onClick={() => void exportReport(activeReport.id)}
-                  className="rounded-md border border-slate-700 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="ui-button px-2.5 py-1.5 text-xs disabled:opacity-40"
                 >
                   Export CSV
                 </button>
               </div>
-              <pre className="rounded-lg bg-slate-950 border border-slate-800 p-3 text-xs text-slate-200 overflow-x-auto">
+              <pre className="rounded-lg bg-surface border border-border p-3 text-xs text-text overflow-x-auto">
                 {JSON.stringify(activeReport.data, null, 2)}
               </pre>
             </aside>

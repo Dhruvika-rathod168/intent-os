@@ -7,9 +7,9 @@ interface AppShellProps {
 
 export default function AppShell({ children }: AppShellProps) {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="app-shell text-text">
       <Navbar />
-      <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-6 lg:py-8">
+      <main className="app-main space-y-5 sm:space-y-6">
         {children}
       </main>
     </div>

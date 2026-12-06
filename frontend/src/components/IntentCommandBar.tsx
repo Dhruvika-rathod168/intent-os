@@ -14,9 +14,9 @@ import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
 
 const CONTROL_CLASSES =
-  "rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none transition focus-visible:border-sky-400 focus-visible:ring-2 focus-visible:ring-sky-400/50";
+  "ui-control px-3 py-2 text-sm outline-none transition focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-focus";
 const BUTTON_CLASSES =
-  "rounded-md border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 outline-none transition hover:bg-slate-800 focus-visible:border-sky-400 focus-visible:ring-2 focus-visible:ring-sky-400/50 disabled:cursor-not-allowed disabled:opacity-40";
+  "ui-button px-3 py-2 text-xs outline-none transition focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-40";
 
 function actionLabel(action: string): string {
   return action.replace(/_/g, " ");
@@ -150,7 +150,7 @@ export default function IntentCommandBar() {
     <ol
       data-testid="workflow-timeline"
       aria-label="Planned workflow steps"
-      className="relative ml-2 space-y-3 border-l border-slate-700 pl-5"
+      className="workflow-timeline"
     >
       {workflow.map((step, index) => {
         const status = stepStatuses[step.stepId] ?? "pending";
@@ -168,18 +168,19 @@ export default function IntentCommandBar() {
           <li
             key={step.stepId}
             data-testid={`workflow-step-${step.stepId}`}
-            className="relative rounded-lg border border-slate-800 bg-slate-900/80 p-3 transition-colors duration-300"
+            data-step-status={status}
+            className="workflow-step"
           >
             <span
               aria-hidden="true"
-              className="absolute -left-[1.65rem] top-4 h-2.5 w-2.5 rounded-full border border-slate-500 bg-slate-900"
+              className="workflow-step-marker"
             />
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-semibold capitalize text-slate-100">
+                <p className="text-xs font-semibold capitalize text-text">
                   {index + 1}. {actionLabel(step.action)}
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-slate-400">
+                <p className="mt-1 text-[11px] leading-5 text-muted-text">
                   {step.reason}
                 </p>
               </div>
@@ -187,25 +188,20 @@ export default function IntentCommandBar() {
                 data-testid={`step-status-${step.stepId}`}
                 role="status"
                 aria-label={`Step ${index + 1} status: ${statusLabel(status)}`}
-                className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] capitalize ${
-                  status === "success"
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                    : status === "failed" || status === "denied"
-                      ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
-                      : status === "running" || status === "verifying"
-                        ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
-                        : "border-slate-700 bg-slate-800 text-slate-300"
-                }`}
+                data-status={status}
+                className="ui-badge workflow-status shrink-0 px-2 py-0.5 text-[10px] capitalize"
               >
                 {statusLabel(status)}
               </span>
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-400">
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-text">
               <span
                 role="img"
                 aria-label={`Permission ${statusLabel(permissionStatus)}`}
                 title={step.requiredPermission ?? "No permission required"}
                 data-testid={`permission-status-${step.stepId}`}
+                data-permission-status={permissionStatus}
+                className="permission-status"
               >
                 {permissionStatus === "denied"
                   ? "⊘ Denied"
@@ -229,7 +225,7 @@ export default function IntentCommandBar() {
                 {editableParams.map(([key, value]) => (
                   <label
                     key={key}
-                    className="min-w-28 flex-1 text-[10px] text-slate-400"
+                    className="min-w-28 flex-1 text-[10px] text-muted-text"
                   >
                     <span className="mb-1 block">{key.replace(/_/g, " ")}</span>
                     <input
@@ -291,18 +287,16 @@ export default function IntentCommandBar() {
         aria-label="Intent workflow"
         aria-modal="false"
         onKeyDown={handlePanelKeyDown}
-        className={`pointer-events-auto absolute right-4 top-16 flex max-h-[calc(100vh-5rem)] w-[min(30rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-slate-700 bg-slate-950 shadow-2xl shadow-black/50 ${
-          phase === "running" ? "max-h-[calc(100vh-5rem)]" : ""
-        }`}
+        className="intent-console pointer-events-auto"
       >
-        <header className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+        <header className="intent-console-header">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-white">WebIntentOS</span>
-            <span className="text-[10px] text-slate-500">Intent workflow</span>
+            <span className="text-sm font-semibold text-text">WebIntentOS</span>
+            <span className="text-[10px] text-muted-text">Intent workflow</span>
             {parsedPlan && (
               <span
                 data-testid="plan-source"
-                className="rounded-full border border-slate-700 px-2 py-0.5 text-[10px] text-sky-300"
+                className="rounded-full border border-border px-2 py-0.5 text-[10px] text-accent-text"
               >
                 {parsedPlan.source === "llm" ? "AI" : "Fallback"}
               </span>
@@ -318,11 +312,11 @@ export default function IntentCommandBar() {
           </button>
         </header>
 
-        <div className="space-y-4 overflow-y-auto p-4">
+        <div className="intent-console-body space-y-4">
           <form
             aria-label="Intent command"
             onSubmit={handleSubmit}
-            className="flex items-center gap-2"
+            className="intent-form flex items-center gap-2"
           >
             <input
               ref={inputRef}
@@ -333,14 +327,14 @@ export default function IntentCommandBar() {
               onChange={(event) => setUtterance(event.target.value)}
               onKeyDown={handleInputKeyDown}
               disabled={phase === "running"}
-              className={`${CONTROL_CLASSES} min-w-0 flex-1`}
+              className={`${CONTROL_CLASSES} intent-input min-w-0 flex-1`}
             />
             <button
               type="submit"
               data-testid="intent-submit"
               aria-label="Submit intent"
               disabled={!utterance.trim() || phase === "understanding" || phase === "running"}
-              className="rounded-md bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 outline-none transition hover:bg-sky-400 focus-visible:ring-2 focus-visible:ring-sky-300 disabled:cursor-not-allowed disabled:opacity-50"
+              className="ui-button ui-button-primary px-4 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
             >
               Go
             </button>
@@ -348,7 +342,7 @@ export default function IntentCommandBar() {
 
           {phase === "idle" && utterance.length === 0 && (
             <div data-testid="intent-examples" className="space-y-2">
-              <p className="text-[11px] text-slate-400">Try an example</p>
+              <p className="text-[11px] text-muted-text">Try an example</p>
               <div className="flex flex-wrap gap-2">
                 {exampleIntents.map((example, index) => (
                   <button
@@ -398,11 +392,11 @@ export default function IntentCommandBar() {
               role="status"
               aria-live="polite"
               data-testid="intent-understanding"
-              className="flex items-center gap-2 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3 text-xs text-sky-200"
+              className="flex items-center gap-2 rounded-lg border border-accent bg-accent-soft p-3 text-xs text-accent-text"
             >
               <span
                 aria-hidden="true"
-                className="h-4 w-4 animate-spin rounded-full border-2 border-sky-300/30 border-t-sky-300"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-accent"
               />
               Understanding intent...
             </div>
@@ -412,7 +406,7 @@ export default function IntentCommandBar() {
             <div
               role="alert"
               data-testid="intent-error"
-              className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200"
+              className="rounded-lg border border-danger bg-danger-soft p-3 text-xs text-danger-text"
             >
               {intentError}
             </div>
@@ -421,21 +415,21 @@ export default function IntentCommandBar() {
           {isExecutionPhase && workflow.length > 0 && (
             <section aria-label="Workflow details" className="space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xs font-semibold text-slate-100">
+                <h2 className="text-xs font-semibold text-text">
                   {phase === "planned"
                     ? "Planned workflow"
                     : phase === "finished"
                       ? "Workflow results"
                       : "Live workflow"}
                 </h2>
-                <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
+                <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-text">
                   <input
                     type="checkbox"
                     data-testid="autorun-toggle"
                     aria-label="Auto-run when the plan has no denied steps"
                     checked={autoRun}
                     onChange={(event) => setAutoRun(event.target.checked)}
-                    className="accent-sky-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+                    className="accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
                   />
                   Auto-run
                 </label>
@@ -446,20 +440,20 @@ export default function IntentCommandBar() {
                   data-testid="recovery-message"
                   role="status"
                   aria-live="polite"
-                  className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-[11px] text-amber-200"
+                  className="rounded-lg border border-warning bg-warning-soft p-3 text-[11px] text-warning-text"
                 >
                   <strong>{recoveryMessage.decision}:</strong> {recoveryMessage.reason}
                 </div>
               )}
               {phase === "planned" && (
-                <div className="flex flex-wrap gap-2">
+                <div className="workflow-controls flex flex-wrap gap-2">
                   {!editingWorkflow ? (
                     <>
                       <button
                         type="button"
                         data-testid="run-button"
                         onClick={() => void executeWorkflow(false)}
-                        className="rounded-md bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 outline-none hover:bg-sky-400 focus-visible:ring-2 focus-visible:ring-sky-300"
+                        className="ui-button ui-button-primary px-3 py-2 text-xs"
                       >
                         Run
                       </button>
@@ -488,7 +482,7 @@ export default function IntentCommandBar() {
                         type="button"
                         data-testid="replan-button"
                         onClick={() => void replanEditedWorkflow()}
-                        className="rounded-md bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+                        className="ui-button ui-button-primary px-3 py-2 text-xs"
                       >
                         Re-plan
                       </button>
@@ -528,9 +522,9 @@ export default function IntentCommandBar() {
             <section
               data-testid="clarification-card"
               aria-label="Clarification needed"
-              className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3"
+              className="space-y-3 rounded-lg border border-warning bg-warning-soft p-3"
             >
-              <p className="text-xs font-medium text-amber-100">
+              <p className="text-xs font-medium text-warning-text">
                 {clarification.question}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -571,26 +565,26 @@ export default function IntentCommandBar() {
             <section
               data-testid="outcome-summary"
               aria-label="Workflow outcome"
-              className="space-y-3 rounded-lg border border-slate-700 bg-slate-900 p-3"
+              className="space-y-3 rounded-lg border border-border bg-surface p-3"
             >
               <div>
-                <h2 className="text-xs font-semibold capitalize text-white">
+                <h2 className="text-xs font-semibold capitalize text-text">
                   {outcome.status.replace(/-/g, " ")}
                 </h2>
-                <p className="mt-1 text-xs text-slate-300">{outcome.summary}</p>
+                <p className="mt-1 text-xs text-muted-text">{outcome.summary}</p>
               </div>
               {outcome.completed.length > 0 && (
-                <p className="text-[11px] text-emerald-200">
+                <p className="text-[11px] text-success-text">
                   Done: {outcome.completed.join(", ")}
                 </p>
               )}
               {outcome.skipped.length > 0 && (
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-muted-text">
                   Skipped: {outcome.skipped.join("; ")}
                 </p>
               )}
               {outcome.denied.length > 0 && (
-                <p className="text-[11px] text-rose-200">
+                <p className="text-[11px] text-danger-text">
                   Denied: {outcome.denied.join("; ")}
                 </p>
               )}
@@ -601,7 +595,7 @@ export default function IntentCommandBar() {
                     currentWorkflowId
                   )}`}
                   onClick={closeIntentBar}
-                  className="inline-flex text-xs font-medium text-sky-300 underline decoration-sky-500/40 underline-offset-2 outline-none hover:text-sky-200 focus-visible:ring-2 focus-visible:ring-sky-400"
+                  className="inline-flex text-xs font-medium text-accent-text underline decoration-accent underline-offset-2 outline-none hover:text-accent-text focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   View audit trail
                 </Link>

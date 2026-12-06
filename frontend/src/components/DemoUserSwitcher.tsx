@@ -16,15 +16,15 @@ export default function DemoUserSwitcher() {
   };
 
   return (
-    <label className="flex items-center gap-2 text-xs text-slate-300">
-      <span className="text-slate-400">Switch demo user:</span>
+    <label className="flex items-center gap-2 text-xs text-muted-text">
+      <span className="text-muted-text">Switch demo user:</span>
       <select
         data-testid="demo-user-switcher"
         aria-label="Switch demo user"
         value={user.role}
         disabled={isLoading}
         onChange={handleChange}
-        className="rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 disabled:opacity-50"
+        className="rounded-md bg-surface border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-focus disabled:opacity-50"
       >
         {(Object.keys(DEMO_ACCOUNTS) as UserRole[]).map((role) => (
           <option key={role} value={role}>
