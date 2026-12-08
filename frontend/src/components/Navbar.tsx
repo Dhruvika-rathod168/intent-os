@@ -36,6 +36,17 @@ export default function Navbar() {
         <RoleBadge role={user.role} />
       </header>
 
+      <button
+        type="button"
+        data-testid="ask-intent-button"
+        aria-label="Ask intent, keyboard shortcut Ctrl+K"
+        onClick={openIntentBar}
+        className="ui-button ui-button-primary sidebar-intent-button outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      >
+        <span data-testid="open-intent-button">Ask intent</span>
+        <kbd aria-hidden="true" className="text-[10px] opacity-75">Ctrl+K</kbd>
+      </button>
+
       <nav aria-label="Main navigation" className="flex flex-col gap-1">
         {NAV_ITEMS.map((item) => {
           const active = currentRoute === item.path;
@@ -55,15 +66,6 @@ export default function Navbar() {
       </nav>
 
       <div className="app-sidebar-footer">
-        <button
-          type="button"
-          data-testid="open-intent-button"
-          onClick={openIntentBar}
-          className="ui-button ui-button-primary app-ask-button"
-        >
-          <span>Ask intent</span>
-          <span className="text-[10px] opacity-75">Ctrl+K</span>
-        </button>
         <DemoUserSwitcher />
         <div className="app-user-block">
           <div className="truncate text-xs font-medium text-text">{user.name}</div>

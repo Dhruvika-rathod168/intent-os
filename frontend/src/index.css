@@ -317,11 +317,88 @@
     padding: 0.75rem;
   }
 
-  .app-ask-button {
+  .sidebar-intent-button {
     width: 100%;
     justify-content: space-between;
     padding: 0.65rem 0.75rem;
     font-size: 0.75rem;
+  }
+
+  .app-intent-entry {
+    display: grid;
+    gap: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+    padding: 1rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .app-intent-entry-field {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    padding: 0 0.75rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .app-intent-entry-field:focus-within {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-focus-soft);
+  }
+
+  .app-intent-entry-input {
+    min-width: 0;
+    flex: 1 1 auto;
+    border: 0;
+    background: transparent;
+    padding: 0.75rem 0;
+    color: var(--color-text);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.875rem;
+    outline: none;
+  }
+
+  .app-intent-entry-input:focus-visible {
+    outline: none;
+  }
+
+  .app-intent-entry-shortcut {
+    flex: 0 0 auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+    padding: 0.2rem 0.4rem;
+    color: var(--color-muted-text);
+    font-size: 0.625rem;
+  }
+
+  .app-intent-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .app-intent-example {
+    max-width: 100%;
+    border: 1px solid var(--color-accent-soft);
+    border-radius: var(--radius-full);
+    background: var(--color-accent-soft);
+    padding: 0.4rem 0.7rem;
+    color: var(--color-accent-text);
+    font-size: 0.6875rem;
+    text-align: left;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .app-intent-example:hover {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
   }
 
   .app-logout-button {
@@ -714,7 +791,6 @@ button.ui-button-danger:disabled:hover {
     display: none;
   }
 
-  .app-ask-button,
   .app-logout-button {
     width: auto;
     white-space: nowrap;
@@ -768,8 +844,7 @@ button.ui-button-danger:disabled:hover {
   }
 
   .app-sidebar-footer .app-user-block,
-  .app-sidebar-footer > label,
-  .app-sidebar-footer .app-ask-button {
+  .app-sidebar-footer > label {
     display: none;
   }
 
